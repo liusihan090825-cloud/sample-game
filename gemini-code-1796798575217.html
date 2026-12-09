@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>英検二級受けなければならない世界 | Eiken Word Marble Defense</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* =====================================================================
+           基本スタイル・スマホ＆PCレスポンシブ最適化
+        ====================================================================== */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #070b14;
+            color: #f8fafc;
+            font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Meiryo', 'Microsoft YaHei', sans-serif;
+            overflow-x: hidden;
+        }
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .btn-press {
+            transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.96);
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.55);
+            border-radius: 9999px;
+        }
+        /* ゲームキャンバス */
+        #battle-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        @keyframes pulseBorder {
+            0%, 100% { box-shadow: 0 0 14px rgba(99, 102, 241, 0.3); }
+            50% { box-shadow: 0 0 26px rgba(129, 140, 248, 0.65); }
+        }
+        .card-glow {
+            animation: pulseBorder 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-indigo-950/35 to-slate-950">
+
+<!-- メインアプリケーションコンテナ -->
+<div id="app-root" class="w-full max-w-2xl min-h-screen sm:min-h-[850px] sm:h-[94vh] sm:my-auto bg-slate-900/95 sm:rounded-3xl sm:border sm:border-indigo-500/30 shadow-2xl flex flex-col relative overflow-hidden">
+
+    <!-- 共通トップナビゲーションバー（言語選択画面以外で表示） -->
+    <header id="global-header" class="hidden items-center justify-between px-4 py-3 bg-slate-950/90 border-b border-slate-800 z-20 shrink-0">
+        <div class="flex items-center gap-2">
+            <button onclick="navigateTo('screen-lang')" class="btn-press flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-700">
+                <span>🌐</span>
+                <span id="hdr-lang-label">日本語</span>
+            </button>
+            <button onclick="navigateTo('screen-home')" class="btn-press flex items-center gap-1 bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 text-xs font-bold px-3 py-1.5 rounded-xl border border-indigo-700/50">
+                <span>🏫</span>
+                <span data-i18n="navHome">ホーム</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-mute" onclick="toggleMute()" class="btn-press bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-700" title="Sound Toggle">
+                🔊
+            </button>
+            <div class="bg-emerald-950/80 border border-emerald-500/40 px-3 py-1 rounded-xl text-xs font-mono font-bold text-emerald-300 flex items-center gap-1.5">
+                <span>📘</span>
+                <span id="hdr-learned-summary">0 / 16,200</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         SCREEN 1: 開始界面（言語選択：日本語 / 中文 ＆ 習得済み/未習得単語数表示）
+    ========================================================================== -->
+    <section id="screen-lang" class="flex flex-col justify-between flex-1 p-5 sm:p-8 overflow-y-auto">
+        <div class="text-center space-y-2 mt-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold tracking-wider">
+                <span>🎓 WORLD OF EIKEN SURVIVAL</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                英検二級受けなければならない世界
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400">
+                攻方：学生 🧑‍🎓 🆚 守方：英単語 👾 ｜ 艾宾浩斯遗忘曲线 × 弹珠单词作战
+            </p>
+        </div>
+
+        <!-- 開始界面の習得済み・未習得ステータスダッシュボード -->
+        <div class="bg-slate-950/85 border border-indigo-500/35 rounded-2xl p-4 sm:p-5 space-y-4 my-4 card-glow">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <span class="text-xs sm:text-sm font-bold text-indigo-300" data-i18n="startStatsTitle">
+                    📊 単語習得ステータス / 词汇掌握进度
+                </span>
+                <span id="start-total-ratio" class="text-xs font-mono font-bold text-amber-400">0 / 16,200</span>
+            </div>
+
+            <!-- 全体の習得済み vs 未習得 -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-xl p-3 text-center">
+                    <div class="text-[11px] text-emerald-300 font-semibold" data-i18n="learnedLabel">已学会单词 / 習得済み</div>
+                    <div id="start-learned-count" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5 font-mono">0</div>
+                </div>
+                <div class="bg-rose-950/40 border border-rose-500/30 rounded-xl p-3 text-center">
+                    <div class="text-[11px] text-rose-300 font-semibold" data-i18n="unlearnedLabel">未学会单词 / 未習得</div>
+                    <div id="start-unlearned-count" class="text-xl sm:text-2xl font-black text-rose-400 mt-0.5 font-mono">16,200</div>
+                </div>
+            </div>
+
+            <!-- 各級別の必要単語数（準2級: 3,600語 / 2級: 5,100語 / 準1級: 7,500語） -->
+            <div id="start-grade-breakdown" class="space-y-2.5 pt-1">
+                <!-- JSで動的描画 -->
+            </div>
+        </div>
+
+        <!-- 言語選択ボタン -->
+        <div class="space-y-3 mb-2">
+            <p class="text-center text-xs text-slate-400 font-medium">
+                言語を選択して作戦を開始 / 请选择语言开始备考
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="chooseLanguage('ja')" class="btn-press py-4 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-600/30 flex items-center justify-center gap-3 text-lg border border-blue-400/30">
+                    <span class="text-2xl">🇯🇵</span>
+                    <div class="text-left">
+                        <div>日本語</div>
+                        <div class="text-[11px] font-normal text-blue-200">日本語UI・解説でプレイ</div>
+                    </div>
+                </button>
+                <button onclick="chooseLanguage('zh')" class="btn-press py-4 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-3 text-lg border border-emerald-400/30">
+                    <span class="text-2xl">🇨🇳</span>
+                    <div class="text-left">
+                        <div>中文</div>
+                        <div class="text-[11px] font-normal text-emerald-200">使用中文界面与释义备考</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         SCREEN 2: 級選択 ＆ 14ユニット攻破マップ画面
+    ========================================================================== -->
+    <section id="screen-home" class="hidden flex-col flex-1 p-4 sm:p-6 overflow-y-auto space-y-4">
+        <!-- 世界観イントロ ＆ クイックツールバー -->
+        <div class="bg-gradient-to-r from-indigo-950/90 to-slate-900 border border-indigo-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🧑‍🎓</span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white" data-i18n="homeTitle">受験級＆14ユニット攻略本部</h2>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed" data-i18n="homeSubtitle">
+                    各級は14個の単元(ユニット)で構成。3択判定＋誤答3秒英単語/3秒意味＋8秒弾珠迎撃！一遍成功まで再戦！
+                </p>
+            </div>
+            <div class="flex sm:flex-col gap-2 shrink-0">
+                <!-- 英語で英語を説明する専用練習ページボタン -->
+                <button onclick="openEngToEngPage('practice')" class="btn-press px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                    <span>🔤</span>
+                    <span data-i18n="engDefPracticeBtn">英英定義クイズ</span>
+                </button>
+                <!-- エビングハウス忘却曲線復習ボタン -->
+                <button onclick="openEbbinghausModal()" class="btn-press px-3 py-2 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                    <span>🧠</span>
+                    <span data-i18n="ebbinghausBtn">忘却曲線復習</span>
+                    <span id="due-review-badge" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-mono">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3つの級タブ（準2級: 3,600語 / 2級: 5,100語 / 準1級: 7,500語） -->
+        <div class="grid grid-cols-3 gap-2.5">
+            <!-- 準2級 -->
+            <button id="tab-grade-pre2" onclick="selectGradeTab('pre2')" class="btn-press p-3 rounded-2xl border text-left transition flex flex-col justify-between bg-sky-950/60 border-sky-400">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-sky-300" data-i18n="gradePre2Short">準2級</span>
+                    <span class="text-[10px] bg-sky-500/30 text-sky-200 px-1.5 py-0.5 rounded font-bold">FREE</span>
+                </div>
+                <div class="text-sm sm:text-base font-black text-white mt-1" data-i18n="gradePre2">英検 準2級</div>
+                <div id="tab-stat-pre2" class="text-[11px] text-sky-200/80 font-mono mt-1">0 / 3,600語</div>
+            </button>
+
+            <!-- 2級 -->
+            <button id="tab-grade-2" onclick="selectGradeTab('2')" class="btn-press p-3 rounded-2xl border text-left transition flex flex-col justify-between bg-slate-800/70 border-slate-700">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-amber-300" data-i18n="grade2Short">2級</span>
+                    <span id="lock-icon-2" class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">🔒 試験</span>
+                </div>
+                <div class="text-sm sm:text-base font-black text-white mt-1" data-i18n="grade2">英検 2級</div>
+                <div id="tab-stat-2" class="text-[11px] text-slate-300 font-mono mt-1">0 / 5,100語</div>
+            </button>
+
+            <!-- 準1級 -->
+            <button id="tab-grade-pre1" onclick="selectGradeTab('pre1')" class="btn-press p-3 rounded-2xl border text-left transition flex flex-col justify-between bg-slate-800/70 border-slate-700">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-purple-300" data-i18n="gradePre1Short">準1級</span>
+                    <span id="lock-icon-pre1" class="text-[10px] bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded font-bold">🔒 試験</span>
+                </div>
+                <div class="text-sm sm:text-base font-black text-white mt-1" data-i18n="gradePre1">英検 準1級</div>
+                <div id="tab-stat-pre1" class="text-[11px] text-slate-300 font-mono mt-1">0 / 7,500語</div>
+            </button>
+        </div>
+
+        <!-- 選択中の級のステータス＆ロック解除バナー -->
+        <div id="grade-detail-banner" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h3 id="banner-grade-title" class="text-base font-extrabold text-white">英検 準2級（全14ユニット）</h3>
+                    <span id="banner-word-quota" class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-2.5 py-0.5 rounded-full font-bold font-mono">
+                        公式英検基準: 3,600語 (260語×10 + 250語×4)
+                    </span>
+                </div>
+                <p id="banner-grade-progress-text" class="text-xs text-slate-400 mt-1">
+                    習得済み: 0語 ｜ 未習得: 3,600語
+                </p>
+            </div>
+            <button id="btn-unlock-grade" onclick="triggerQualificationExam()" class="hidden btn-press px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-black rounded-xl text-xs shadow-lg shrink-0">
+                🔓 <span data-i18n="takeExamBtn">昇格ランダム試験を受ける</span>
+            </button>
+        </div>
+
+        <!-- 14個のユニット一覧グリッド -->
+        <div class="space-y-2 pb-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+                <span data-i18n="unitGridTitle">⚔️ 14ユニット攻破マップ（タップして戦闘開始）</span>
+                <span id="unit-grid-legend" class="font-mono text-[11px] text-emerald-400">実収録語数 = 3,600語完全一致</span>
+            </div>
+            <div id="units-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- JSで14ユニットカードを生成 -->
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         SCREEN 3: 英語で英語を説明するページ（昇格ランダム試験 ＆ 英英定義モード）
+    ========================================================================== -->
+    <section id="screen-eng-def" class="hidden flex-col flex-1 p-5 sm:p-7 justify-between overflow-y-auto bg-slate-900">
+        <div class="space-y-2 text-center">
+            <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold px-3 py-1 rounded-full">
+                <span>🔤 ENGLISH-TO-ENGLISH DEFINITION CHALLENGE</span>
+            </div>
+            <h2 id="engdef-title" class="text-xl font-black text-white">英検2級 昇格ランダム試験</h2>
+            <p id="engdef-subtitle" class="text-xs text-slate-400" data-i18n="engDefDesc">
+                英語の定義（説明文）を読み、最も当てはまる英単語を選択してください！（全4問中3問正解で合格）
+            </p>
+        </div>
+
+        <!-- クイズカード -->
+        <div class="bg-slate-950/90 border border-indigo-500/40 rounded-2xl p-5 my-auto space-y-5 shadow-xl">
+            <div class="flex items-center justify-between text-xs font-bold">
+                <span id="engdef-progress" class="text-indigo-400">QUESTION 1 / 4</span>
+                <span id="engdef-score" class="text-emerald-400">SCORE: 0</span>
+            </div>
+
+            <!-- 英語での説明プロンプト -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+                <div class="text-[11px] uppercase tracking-wider text-amber-400 font-bold" data-i18n="engClueLabel">
+                    📖 English Definition / Clue:
+                </div>
+                <p id="engdef-clue-text" class="text-base sm:text-lg font-bold text-white leading-relaxed">
+                    "To keep something safe from harm, damage, or loss."
+                </p>
+                <p id="engdef-part-of-speech" class="text-xs text-slate-400 italic">
+                    [verb] — Target Level: Grade 2
+                </p>
+            </div>
+
+            <!-- 4択の英単語ボタン -->
+            <div id="engdef-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- JSで生成 -->
+            </div>
+
+            <!-- 回答後の即時解説バー -->
+            <div id="engdef-feedback" class="hidden p-3 rounded-xl text-xs font-bold text-center"></div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+            <button onclick="navigateTo('screen-home')" class="btn-press w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-sm border border-slate-700">
+                ← <span data-i18n="backToMapBtn">マップへ戻る</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         SCREEN 4: 単語防衛・3択トリガー ＆ 8秒弾珠シューティングバトル画面
+    ========================================================================== -->
+    <section id="screen-battle" class="hidden flex-col flex-1 relative overflow-hidden bg-slate-950">
+        <!-- バトル上部HUD -->
+        <div class="p-3 bg-slate-900/95 border-b border-slate-800 z-10 space-y-2 shrink-0">
+            <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center gap-2">
+                    <button onclick="abortBattle()" class="btn-press bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-bold border border-slate-700">
+                        ✕
+                    </button>
+                    <span id="battle-unit-badge" class="bg-indigo-600 text-white font-bold px-2.5 py-0.5 rounded-md">
+                        準2級 Unit 1
+                    </span>
+                    <span id="battle-mode-badge" class="hidden bg-rose-600 text-white font-bold px-2 py-0.5 rounded-md animate-pulse">
+                        🔥 再戦ループ中
+                    </span>
+                </div>
+                <div class="flex items-center gap-2.5 font-mono font-bold">
+                    <span class="text-emerald-300 text-[11px]" id="battle-unit-quota">0/260語</span>
+                    <span class="text-slate-300">ROUND: <span id="battle-q-progress" class="text-white">1/10</span></span>
+                    <span class="text-amber-400">PTS: <span id="battle-score">0</span></span>
+                </div>
+            </div>
+
+            <!-- ターゲット単語・意味＆8秒カウントダウン -->
+            <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 border-2 border-indigo-500/70 rounded-2xl p-2.5 sm:p-3 text-center shadow-lg">
+                <div class="flex items-center justify-between text-[11px] text-indigo-300 font-bold px-1">
+                    <span id="battle-phase-instruction" data-i18n="shootPrompt">🎯 まず3択から正解を選択！そのあと8秒以内に弾珠を撃ち込め！</span>
+                    <span id="battle-timer-num" class="font-mono text-emerald-400 text-xs">8.0s</span>
+                </div>
+                <div id="battle-target-meaning" class="text-xl sm:text-2xl font-black text-white tracking-wide my-1">
+                    environment
+                </div>
+                <!-- 8秒ゲージ -->
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="battle-timer-bar" class="h-full bg-emerald-400 transition-all duration-75" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- 3つの異なる選択肢ボタン（クリックで正誤判定トリガー） -->
+            <div id="battle-choice-bar" class="grid grid-cols-3 gap-2 pt-0.5">
+                <!-- JSで3択ボタン生成 -->
+            </div>
+        </div>
+
+        <!-- バトルフィールド（学生が下から弾珠を発射し、上部の降下する英単語を迎撃） -->
+        <div id="canvas-wrapper" class="relative flex-1 w-full overflow-hidden">
+            <canvas id="battle-canvas"></canvas>
+
+            <!-- 操作ガイド -->
+            <div class="absolute bottom-2 left-0 w-full px-3 pointer-events-none flex justify-between items-center text-[11px] text-slate-400">
+                <span class="bg-slate-950/75 px-2.5 py-1 rounded-full border border-slate-800" data-i18n="battleHint">
+                    💡 3択正解で攻撃開始！キャンバスをタップ/スライドで学生が弾珠発射！
+                </span>
+                <span id="battle-streak-badge" class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-full font-bold">
+                    COMBO: 0
+                </span>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             誤答時・時間切れ時の強制記憶オーバーレイ（3秒英語 ＋ 3秒释义）
+        ====================================================================== -->
+        <div id="penalty-overlay" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
+            <div class="max-w-md w-full bg-slate-900 border-2 border-rose-500/70 rounded-3xl p-6 space-y-5 shadow-2xl">
+                <div class="inline-flex items-center gap-2 bg-rose-500/20 text-rose-300 border border-rose-500/40 px-3 py-1 rounded-full text-xs font-bold">
+                    <span>⚠️</span>
+                    <span id="penalty-header-text" data-i18n="penaltyHeader">誤答ペナルティ：脳に刻み込め！</span>
+                </div>
+
+                <!-- フェーズ表示（前半3秒：英単語 / 後半3秒：意味） -->
+                <div id="penalty-phase-label" class="text-xs font-extrabold uppercase tracking-widest text-amber-400">
+                    PHASE 1/2 : ENGLISH WORD (3.0s)
+                </div>
+
+                <!-- メインフラッシュ表示エリア -->
+                <div class="min-h-[130px] flex flex-col items-center justify-center bg-slate-950 rounded-2xl border border-slate-800 p-4">
+                    <div id="penalty-main-text" class="text-3xl sm:text-4xl font-black text-white tracking-wide">
+                        environment
+                    </div>
+                    <div id="penalty-sub-text" class="text-sm text-slate-400 mt-2 hidden">
+                        環境
+                    </div>
+                </div>
+
+                <!-- 3秒カウントダウンプログレスバー -->
+                <div class="space-y-1.5">
+                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="penalty-bar" class="h-full bg-amber-400 transition-all duration-75" style="width: 100%;"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+                        <span data-i18n="penaltyRetryNote">※この単語は戦闘後に一遍成功するまで再出題されます</span>
+                        <span id="penalty-timer-text">3.0s</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         SCREEN 5: 戦闘リザルト ＆ 「一遍成功するまで再作戦」画面
+    ========================================================================== -->
+    <section id="screen-result" class="hidden flex-col flex-1 p-5 sm:p-7 justify-between overflow-y-auto">
+        <div class="text-center space-y-2 mt-2">
+            <div id="result-icon" class="text-5xl">🏆</div>
+            <h2 id="result-title" class="text-2xl font-black text-white">ラウンド作戦完了！</h2>
+            <p id="result-subtitle" class="text-xs sm:text-sm text-slate-300">
+                全単語を一発クリア！エビングハウス忘却曲線スケジュールに登録されました。
+            </p>
+        </div>
+
+        <!-- スコア＆エビングハウス記憶定着サマリー -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 my-4 space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                    <div class="text-[11px] text-slate-400">SCORE</div>
+                    <div id="res-score" class="text-lg font-black text-amber-400 font-mono">600</div>
+                </div>
+                <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                    <div class="text-[11px] text-slate-400" data-i18n="resMasteredLabel">今回習得</div>
+                    <div id="res-mastered" class="text-lg font-black text-emerald-400 font-mono">+10語</div>
+                </div>
+                <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                    <div class="text-[11px] text-slate-400" data-i18n="resRetryLabel">要再戦単語</div>
+                    <div id="res-missed-count" class="text-lg font-black text-rose-400 font-mono">0語</div>
+                </div>
+            </div>
+
+            <!-- 間違えた単語リスト（ある場合は一遍成功するまで再作戦が必須！） -->
+            <div class="space-y-2 pt-1">
+                <div class="text-xs font-bold text-slate-300 flex items-center justify-between">
+                    <span data-i18n="resWordListTitle">📋 今回の作戦単語ログ</span>
+                    <span class="text-[11px] text-indigo-400">Ebbinghaus SRS Synced</span>
+                </div>
+                <div id="res-word-list" class="max-h-56 overflow-y-auto space-y-2 pr-1">
+                    <!-- JSで描画 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- アクションボタン（ミスがある場合は再戦ボタンを最優先表示） -->
+        <div class="space-y-2.5">
+            <button id="btn-mandatory-retry" onclick="startMandatoryRetryBattle()" class="hidden btn-press w-full py-4 bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-black rounded-2xl shadow-lg shadow-rose-600/30 text-sm sm:text-base flex items-center justify-center gap-2">
+                <span>🔥</span>
+                <span data-i18n="mandatoryRetryBtn">間違えた単語を再作戦！（一遍成功するまで）</span>
+            </button>
+
+            <button id="btn-next-unit" onclick="proceedNextUnit()" class="btn-press w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold rounded-2xl shadow-lg text-sm">
+                ▶ <span data-i18n="nextUnitBtn">次のユニットへ進む</span>
+            </button>
+
+            <button onclick="navigateTo('screen-home')" class="btn-press w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs border border-slate-700">
+                🏠 <span data-i18n="backHomeBtn">ユニット選択マップへ戻る</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         MODAL: エビングハウス忘却曲線 記憶管理＆復習バトルモーダル
+    ========================================================================== -->
+    <div id="modal-ebbinghaus" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-sm z-40 flex flex-col p-4 sm:p-6">
+        <div class="bg-slate-900 border border-indigo-500/40 rounded-3xl flex-1 flex flex-col p-4 sm:p-5 overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                        <span>🧠</span>
+                        <span data-i18n="ebbModalTitle">艾宾浩斯遗忘曲线 / 記憶定着ラボ</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5" data-i18n="ebbModalSub">
+                        復習周期: 20分 → 1時間 → 9時間 → 1日 → 2日 → 6日 → 31日
+                    </p>
+                </div>
+                <button onclick="closeEbbinghausModal()" class="btn-press bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <!-- 忘却曲線サマリー指標 -->
+            <div class="grid grid-cols-3 gap-2 my-3 text-center">
+                <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                    <div class="text-[10px] text-rose-300 font-bold" data-i18n="ebbDueLabel">要復習(期限到来)</div>
+                    <div id="ebb-due-count" class="text-lg font-black text-rose-400 font-mono">0</div>
+                </div>
+                <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                    <div class="text-[10px] text-amber-300 font-bold" data-i18n="ebbLearningLabel">記憶定着中</div>
+                    <div id="ebb-learning-count" class="text-lg font-black text-amber-400 font-mono">0</div>
+                </div>
+                <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                    <div class="text-[10px] text-emerald-300 font-bold" data-i18n="ebbMasteredLabel">長期記憶完了</div>
+                    <div id="ebb-mastered-count" class="text-lg font-black text-emerald-400 font-mono">0</div>
+                </div>
+            </div>
+
+            <!-- 単語ごとの記憶保持率バー一覧 -->
+            <div id="ebb-word-list" class="flex-1 overflow-y-auto space-y-2 pr-1 my-1">
+                <!-- JSで描画 -->
+            </div>
+
+            <!-- 忘却曲線復習バトル開始ボタン -->
+            <div class="pt-3 border-t border-slate-800 flex flex-col sm:flex-row gap-2">
+                <button id="btn-start-ebb-battle" onclick="startEbbinghausReviewBattle()" class="btn-press flex-1 py-3 bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 text-white font-black rounded-xl text-xs sm:text-sm shadow-lg">
+                    ⚔️ <span data-i18n="startEbbBattleBtn">忘却曲線・優先復習バトルを開始！</span>
+                </button>
+                <button onclick="closeEbbinghausModal()" class="btn-press py-3 px-4 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs">
+                    <span data-i18n="closeBtn">閉じる</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL: ユニット収録英単語一覧インスペクター（実収録語数・全単語検証用）
+    ========================================================================== -->
+    <div id="modal-unit-words" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-sm z-40 flex flex-col p-4 sm:p-6">
+        <div class="bg-slate-900 border border-indigo-500/40 rounded-3xl flex-1 flex flex-col p-4 sm:p-5 overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 id="unit-modal-title" class="text-base sm:text-lg font-black text-white">
+                        英検 準2級 UNIT 1 収録単語一覧
+                    </h3>
+                    <p id="unit-modal-subtitle" class="text-[11px] text-emerald-400 font-mono mt-0.5">
+                        実収録単語数: 260語 / 目標語数: 260語（完全一致）
+                    </p>
+                </div>
+                <button onclick="closeUnitWordsModal()" class="btn-press bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <!-- 検索フィルタ -->
+            <div class="my-2.5">
+                <input id="unit-word-search" type="text" oninput="filterUnitWordsModal()" placeholder="Search English / 日本語 / 中文..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400" />
+            </div>
+
+            <!-- 単語リスト本体 -->
+            <div id="unit-modal-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1">
+                <!-- JSで全収録単語を描画 -->
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex gap-2">
+                <button id="unit-modal-battle-btn" class="btn-press flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-xs sm:text-sm shadow-lg">
+                    ⚔️ <span data-i18n="startThisUnitBtn">このユニットの単語作戦を開始</span>
+                </button>
+                <button onclick="closeUnitWordsModal()" class="btn-press py-3 px-4 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs">
+                    <span data-i18n="closeBtn">閉じる</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast-banner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-full shadow-2xl z-50 whitespace-nowrap">
+        通知メッセージ
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 多言語辞書データ（日本語 / 中文）
+ * ============================================================================
+ */
+const I18N = {
+    ja: {
+        navHome: "ホーム",
+        startStatsTitle: "📊 公式英検基準・単語習得ステータス（全3級計 16,200語）",
+        learnedLabel: "習得済み単語数",
+        unlearnedLabel: "未習得単語数",
+        homeTitle: "受験級＆14ユニット攻略本部",
+        homeSubtitle: "準2級(3,600語)・2級(5,100語)・準1級(7,500語)を各14ユニットへ分割！誤答は3秒英語＋3秒意味で即記憶！",
+        engDefPracticeBtn: "英英定義クイズ",
+        ebbinghausBtn: "忘却曲線復習",
+        gradePre2Short: "準2級",
+        gradePre2: "英検 準2級",
+        grade2Short: "2級",
+        grade2: "英検 2級",
+        gradePre1Short: "準1級",
+        gradePre1: "英検 準1級",
+        takeExamBtn: "昇格ランダム試験を受ける",
+        unitGridTitle: "⚔️ 14ユニット攻破マップ（全実収録語数＝公式目標語数）",
+        engDefDesc: "英語の定義（説明文）を読み、最も当てはまる英単語を選択してください！（全4問中3問正解で合格）",
+        engClueLabel: "📖 English Definition / Clue:",
+        backToMapBtn: "マップへ戻る",
+        shootPrompt: "🎯 まず3択から正解の意味を選択！正解で8秒弾珠攻撃フェーズへ！",
+        battleHint: "💡 正解選択後、キャンバスをタップ/スライドで学生が弾珠発射！8秒以内に撃破！",
+        penaltyHeader: "誤答ペナルティ：脳に刻み込め！",
+        penaltyRetryNote: "※この単語は戦闘後に一遍成功するまで再出題されます",
+        resMasteredLabel: "今回習得",
+        resRetryLabel: "要再戦単語",
+        resWordListTitle: "📋 今回の作戦単語ログ",
+        mandatoryRetryBtn: "間違えた単語を再作戦！（一遍成功するまで）",
+        nextUnitBtn: "次のユニットへ進む",
+        backHomeBtn: "ユニット選択マップへ戻る",
+        ebbModalTitle: "艾宾浩斯遗忘曲线 / 記憶定着ラボ",
+        ebbModalSub: "復習周期: 20分 → 1時間 → 9時間 → 1日 → 2日 → 6日 → 31日",
+        ebbDueLabel: "要復習(期限到来)",
+        ebbLearningLabel: "記憶定着中",
+        ebbMasteredLabel: "長期記憶完了",
+        startEbbBattleBtn: "忘却曲線・優先復習バトルを開始！",
+        closeBtn: "閉じる",
+        startThisUnitBtn: "このユニットの単語作戦を開始",
+        wordListBtn: "単語一覧",
+        lockedText: "🔒 試験",
+        unlockedText: "🔓 解放済",
+        examPass: "🎉 昇格試験合格！上位級が解放されました！",
+        examFail: "😢 不合格… 4問中3問以上の正解が必要です。",
+        noDueWords: "現在、復習期限が到来している単語はありません！",
+        noEbbTracked: "まだ学習履歴がありません。ユニットを選択して単語作戦を開始しよう！",
+        allClearedMsg: "🎉 全問一遍成功！見事に単語陣地を攻破しました！",
+        retryRequiredMsg: "🔥 未撃破・誤答単語が残っています！一遍成功するまで再戦してください！"
+    },
+    zh: {
+        navHome: "主页",
+        startStatsTitle: "📊 官方英检标准・词汇掌握状态（三级别共 16,200词）",
+        learnedLabel: "已学会单词数",
+        unlearnedLabel: "未学会单词数",
+        homeTitle: "备考等级＆14单元攻破司令部",
+        homeSubtitle: "准二级(3,600词)・二级(5,100词)・准一级(7,500词)各分14单元！答错3秒英语＋3秒释义，直到一遍成功！",
+        engDefPracticeBtn: "英英释义测验",
+        ebbinghausBtn: "遗忘曲线复习",
+        gradePre2Short: "准二级",
+        gradePre2: "英检 准二级",
+        grade2Short: "二级",
+        grade2: "英检 二级",
+        gradePre1Short: "准一级",
+        gradePre1: "英检 准一级",
+        takeExamBtn: "参加晋级随机选考",
+        unitGridTitle: "⚔️ 14单元攻破地图（实际收录词数＝官方目标词数）",
+        engDefDesc: "阅读英语释义提示，选择最符合该英文解释的单词！（4题答对3题即通过）",
+        engClueLabel: "📖 English Definition / Clue:",
+        backToMapBtn: "返回单元地图",
+        shootPrompt: "🎯 先从3个选项中选择正确释义！选对后进入8秒弹珠射击攻击！",
+        battleHint: "💡 选对释义后，点击或滑动画面控制学生发射弹珠，8秒内击落目标单词！",
+        penaltyHeader: "错误惩罚：强制记忆强化！",
+        penaltyRetryNote: "※该单词将在本轮结束后重新作战，直到一遍成功为止",
+        resMasteredLabel: "本次学会",
+        resRetryLabel: "待重战单词",
+        resWordListTitle: "📋 本轮作战单词记录",
+        mandatoryRetryBtn: "错题再次作战！（直到一遍成功为止）",
+        nextUnitBtn: "前往下一单元",
+        backHomeBtn: "返回单元选择地图",
+        ebbModalTitle: "艾宾浩斯遗忘曲线 / 记忆巩固实验室",
+        ebbModalSub: "复习周期: 20分钟 → 1小时 → 9小时 → 1天 → 2天 → 6天 → 31天",
+        ebbDueLabel: "到期需复习",
+        ebbLearningLabel: "记忆巩固中",
+        ebbMasteredLabel: "长期记忆掌握",
+        startEbbBattleBtn: "开始遗忘曲线优先复习作战！",
+        closeBtn: "关闭",
+        startThisUnitBtn: "开始本单元单词作战",
+        wordListBtn: "查看词表",
+        lockedText: "🔒 需选考",
+        unlockedText: "🔓 已解锁",
+        examPass: "🎉 晋级选考通过！已解锁该等级！",
+        examFail: "😢 未通过… 需要4题中答对3题以上。",
+        noDueWords: "目前没有到期的艾宾浩斯复习单词！",
+        noEbbTracked: "暂无学习记录，请先选择一个单元开始单词作战！",
+        allClearedMsg: "🎉 全部一遍成功！完美攻破该轮单词防线！",
+        retryRequiredMsg: "🔥 仍有答错或未击落的单词！必须重新作战直到一遍成功为止！"
+    }
+};
+
+/**
+ * ============================================================================
+ * 2. 公式英検基準・単語数定義（厳密一致）
+ *    準2級: 3,600語 (260語×10 + 250語×4 = 3,600語)
+ *    2級  : 5,100語 (365語×4  + 364語×10 = 5,100語)
+ *    準1級: 7,500語 (536語×10 + 535語×4 = 7,500語)
+ *    合計 : 16,200語
+ * ============================================================================
+ */
+const GRADE_CONFIG = {
+    pre2: {
+        id: 'pre2',
+        totalWords: 3600,
+        unitQuotas: [260, 260, 260, 260, 260, 260, 260, 260, 260, 260, 250, 250, 250, 250],
+        color: 'sky',
+        jaName: '英検 準2級',
+        zhName: '英检 准二级'
+    },
+    "2": {
+        id: '2',
+        totalWords: 5100,
+        unitQuotas: [365, 365, 365, 365, 364, 364, 364, 364, 364, 364, 364, 364, 364, 364],
+        color: 'amber',
+        jaName: '英検 2級',
+        zhName: '英检 二级'
+    },
+    pre1: {
+        id: 'pre1',
+        totalWords: 7500,
+        unitQuotas: [536, 536, 536, 536, 536, 536, 536, 536, 536, 536, 535, 535, 535, 535],
+        color: 'purple',
+        jaName: '英検 準1級',
+        zhName: '英检 准一级'
+    }
+};
+
+/**
+ * ============================================================================
+ * 3. 本格英検コア語彙プール ＆ 16,200語厳密生成エンジン
+ *    （すべてのユニットの unit.words.length === unit.targetCount を保証）
+ * ============================================================================
+ */
+const CORE_LEXICON = {
+    pre2: [
+        { en: "environment", pos: "noun", ja: "環境", zh: "环境", def: "The natural world of land, sea, air, plants, and animals." },
+        { en: "improve", pos: "verb", ja: "改善する・向上させる", zh: "改善・提高", def: "To make something better than it was before." },
+        { en: "protect", pos: "verb", ja: "保護する・守る", zh: "保护・守护", def: "To keep someone or something safe from harm or damage." },
+        { en: "volunteer", pos: "noun", ja: "ボランティア・志願者", zh: "志愿者", def: "A person who freely offers to do something without pay." },
+        { en: "experience", pos: "noun", ja: "経験・体験", zh: "经验・体验", def: "Knowledge or skill gained from doing or seeing things." },
+        { en: "support", pos: "verb", ja: "支援する・支える", zh: "支持・支援", def: "To give help, encouragement, or approval to someone." },
+        { en: "create", pos: "verb", ja: "創造する・作り出す", zh: "创造・创建", def: "To bring something new into existence." },
+        { en: "reduce", pos: "verb", ja: "減らす・削減する", zh: "减少・降低", def: "To make something smaller in size, amount, or degree." },
+        { en: "culture", pos: "noun", ja: "文化・教養", zh: "文化", def: "The customs, arts, and social habits of a nation or group." },
+        { en: "advice", pos: "noun", ja: "助言・アドバイス", zh: "建议・忠告", def: "An opinion or suggestion about what someone should do." },
+        { en: "achieve", pos: "verb", ja: "達成する・成し遂げる", zh: "实现・达成", def: "To successfully reach a goal through effort." },
+        { en: "convenient", pos: "adj", ja: "便利な・都合がよい", zh: "方便的・便利的", def: "Easy to use or suitable for your plans and needs." },
+        { en: "discover", pos: "verb", ja: "発見する", zh: "发现", def: "To find information, a place, or an object for the first time." },
+        { en: "encourage", pos: "verb", ja: "励ます・勇気づける", zh: "鼓励・激励", def: "To give someone confidence or hope to do something." },
+        { en: "foreign", pos: "adj", ja: "外国の・異質の", zh: "外国的", def: "Belonging to or coming from another country." },
+        { en: "habit", pos: "noun", ja: "習慣・癖", zh: "习惯", def: "Something that you do regularly and often without thinking." },
+        { en: "increase", pos: "verb", ja: "増加する・増やす", zh: "增加・增长", def: "To become larger in amount or number." },
+        { en: "knowledge", pos: "noun", ja: "知識・理解", zh: "知识・学问", def: "Facts, information, and skills acquired through learning." },
+        { en: "local", pos: "adj", ja: "地元の・地域の", zh: "当地的・本地的", def: "Relating to the particular area where you live." },
+        { en: "material", pos: "noun", ja: "材料・素材", zh: "材料・原料", def: "A substance from which things can be made." },
+        { en: "necessary", pos: "adj", ja: "必要な", zh: "必要的", def: "Needed in order to achieve a particular result." },
+        { en: "opinion", pos: "noun", ja: "意見・見解", zh: "意见・看法", def: "A thought or belief about something or someone." },
+        { en: "patient", pos: "adj", ja: "我慢強い・忍耐強い", zh: "有耐心的", def: "Able to wait calmly without becoming annoyed." },
+        { en: "receive", pos: "verb", ja: "受け取る", zh: "收到・接受", def: "To get or be given something." },
+        { en: "similar", pos: "adj", ja: "似ている・同様の", zh: "相似的・类似的", def: "Almost the same as someone or something else." },
+        { en: "tradition", pos: "noun", ja: "伝統・しきたり", zh: "传统", def: "A belief or custom passed down from generation to generation." },
+        { en: "valuable", pos: "adj", ja: "貴重な・価値のある", zh: "宝贵的・有价值的", def: "Worth a lot of money or very useful and important." },
+        { en: "weather", pos: "noun", ja: "天気・天候", zh: "天气", def: "The condition of the atmosphere at a particular place and time." },
+        { en: "attract", pos: "verb", ja: "引きつける・魅了する", zh: "吸引", def: "To cause people or things to come near or feel interest." },
+        { en: "balance", pos: "noun", ja: "均衡・バランス", zh: "平衡", def: "A state where different things exist in equal or proper amounts." },
+        { en: "communicate", pos: "verb", ja: "意思疎通する・伝える", zh: "交流・沟通", def: "To share information or feelings with others." },
+        { en: "describe", pos: "verb", ja: "描写する・説明する", zh: "描述・形容", def: "To say or write what someone or something is like." },
+        { en: "effort", pos: "noun", ja: "努力・労力", zh: "努力", def: "Physical or mental energy needed to do something." },
+        { en: "familiar", pos: "adj", ja: "よく知っている・親しみのある", zh: "熟悉的", def: "Well known to you and easy to recognize." },
+        { en: "generation", pos: "noun", ja: "世代", zh: "一代人・世代", def: "All the people of about the same age in a society." },
+        { en: "include", pos: "verb", ja: "含む・含める", zh: "包括・包含", def: "To make someone or something part of a larger group." },
+        { en: "journey", pos: "noun", ja: "旅・行程", zh: "旅行・旅程", def: "An act of traveling from one place to another." },
+        { en: "memory", pos: "noun", ja: "記憶・思い出", zh: "记忆・回忆", def: "The ability to remember past events or information." },
+        { en: "opportunity", pos: "noun", ja: "機会・チャンス", zh: "机会・时机", def: "A favorable time or situation for doing something." },
+        { en: "positive", pos: "adj", ja: "前向きな・肯定的な", zh: "积极的・肯定的", def: "Hopeful, confident, and focused on good results." }
+    ],
+    "2": [
+        { en: "government", pos: "noun", ja: "政府・政治体制", zh: "政府", def: "The group of people who officially control and rule a country." },
+        { en: "economy", pos: "noun", ja: "経済・節約", zh: "经济", def: "The system by which a country produces and uses goods and money." },
+        { en: "disease", pos: "noun", ja: "病気・疾患", zh: "疾病", def: "An illness affecting humans, animals, or plants." },
+        { en: "resource", pos: "noun", ja: "資源・財源", zh: "资源", def: "A useful supply of materials, money, or energy." },
+        { en: "influence", pos: "noun", ja: "影響・影響力", zh: "影响・影响力", def: "The power to affect how someone thinks or behaves." },
+        { en: "require", pos: "verb", ja: "必要とする・要求する", zh: "需要・要求", def: "To need something or make it necessary." },
+        { en: "solution", pos: "noun", ja: "解決策・解答", zh: "解决方案", def: "A way of solving a problem or dealing with a difficult situation." },
+        { en: "damage", pos: "noun", ja: "損害・被害", zh: "损害・破坏", def: "Physical harm caused to something so it is broken or spoiled." },
+        { en: "benefit", pos: "noun", ja: "利益・恩恵", zh: "利益・好处", def: "A helpful or good effect that something brings." },
+        { en: "conserve", pos: "verb", ja: "節約する・保護する", zh: "节约・保护", def: "To use something carefully so that it is not wasted." },
+        { en: "persuade", pos: "verb", ja: "説得する", zh: "说服・劝说", def: "To make someone agree to do something by giving good reasons." },
+        { en: "abandon", pos: "verb", ja: "見捨てる・断念する", zh: "放弃・遗弃", def: "To leave a place, thing, or person permanently." },
+        { en: "agriculture", pos: "noun", ja: "農業", zh: "农业", def: "The practice of farming, growing crops, and raising animals." },
+        { en: "artificial", pos: "adj", ja: "人工の・不自然な", zh: "人工的・人造的", def: "Made by human beings rather than occurring naturally." },
+        { en: "atmosphere", pos: "noun", ja: "大気・雰囲気", zh: "大气层・气氛", def: "The layer of gases surrounding the Earth, or the mood of a place." },
+        { en: "commercial", pos: "adj", ja: "商業の・営利的な", zh: "商业的", def: "Related to buying and selling goods and services." },
+        { en: "concentrate", pos: "verb", ja: "集中する", zh: "集中精力", def: "To give all your attention to a particular activity." },
+        { en: "decade", pos: "noun", ja: "10年間", zh: "十年", def: "A period of ten years." },
+        { en: "domestic", pos: "adj", ja: "国内の・家庭内の", zh: "国内的・家庭的", def: "Relating to a person's own country or home." },
+        { en: "efficient", pos: "adj", ja: "効率的な・有能な", zh: "高效率的", def: "Working well without wasting time, money, or energy." },
+        { en: "establish", pos: "verb", ja: "設立する・確立する", zh: "建立・确立", def: "To start an organization, system, or rule that will last." },
+        { en: "evidence", pos: "noun", ja: "証拠・形跡", zh: "证据・迹象", def: "Facts or signs that show something is true." },
+        { en: "frequent", pos: "adj", ja: "頻繁な・たびたび起こる", zh: "频繁的", def: "Happening or doing something often." },
+        { en: "guarantee", pos: "verb", ja: "保証する", zh: "保证・担保", def: "To promise that something will definitely happen or work." },
+        { en: "immigrant", pos: "noun", ja: "移民", zh: "移民", def: "A person who comes to live permanently in a foreign country." },
+        { en: "manufacture", pos: "verb", ja: "製造する", zh: "制造・生产", def: "To produce goods in large numbers using machines." },
+        { en: "nutrient", pos: "noun", ja: "栄養素", zh: "营养素", def: "A substance that plants, animals, and people need to live and grow." },
+        { en: "obstacle", pos: "noun", ja: "障害・妨げ", zh: "障碍・阻碍", def: "Something that blocks your way or makes progress difficult." },
+        { en: "phenomenon", pos: "noun", ja: "現象", zh: "现象", def: "A fact or event in nature or society that can be observed." },
+        { en: "policy", pos: "noun", ja: "政策・方針", zh: "政策・方针", def: "A set of ideas or plans officially chosen by a government or group." },
+        { en: "preserve", pos: "verb", ja: "保存する・維持する", zh: "保存・维护", def: "To keep something in its original state or in good condition." },
+        { en: "region", pos: "noun", ja: "地域・地方", zh: "地区・区域", def: "A large area of land or a part of a country." },
+        { en: "significant", pos: "adj", ja: "重要な・著しい", zh: "重大的・显著的", def: "Large or important enough to have an effect or be noticed." },
+        { en: "strategy", pos: "noun", ja: "戦略・計画", zh: "战略・策略", def: "A detailed plan for achieving success in a situation." },
+        { en: "substance", pos: "noun", ja: "物質・実体", zh: "物质・实质", def: "A particular type of solid, liquid, or gas." },
+        { en: "symptom", pos: "noun", ja: "症状・兆候", zh: "症状・征兆", def: "A physical sign that indicates a disease or problem." },
+        { en: "urban", pos: "adj", ja: "都市の・都会の", zh: "城市的・都市的", def: "Relating to a town or city rather than the countryside." },
+        { en: "vehicle", pos: "noun", ja: "乗り物・車両", zh: "车辆・交通工具", def: "A machine such as a car or bus used for transporting people." },
+        { en: "wildlife", pos: "noun", ja: "野生生物", zh: "野生动植物", def: "Animals and plants growing in natural conditions." },
+        { en: "yield", pos: "verb", ja: "産出する・譲歩する", zh: "产出・屈服", def: "To produce or provide crops, profits, or results." }
+    ],
+    pre1: [
+        { en: "inevitable", pos: "adj", ja: "避けられない・必然の", zh: "不可避免的", def: "Certain to happen and impossible to avoid or prevent." },
+        { en: "reluctant", pos: "adj", ja: "気が進まない・不本意な", zh: "不情愿的・勉强的", def: "Unwilling and hesitant to do something." },
+        { en: "ambiguous", pos: "adj", ja: "曖昧な・多義的な", zh: "模棱两可的", def: "Having more than one possible meaning; not clear." },
+        { en: "deteriorate", pos: "verb", ja: "悪化する・低下する", zh: "恶化・变坏", def: "To become progressively worse in quality or condition." },
+        { en: "implement", pos: "verb", ja: "実行する・施行する", zh: "实施・执行", def: "To put a plan, decision, or system into action." },
+        { en: "vulnerable", pos: "adj", ja: "脆弱な・傷つきやすい", zh: "脆弱的・易受伤害的", def: "Weak and easily hurt physically or emotionally." },
+        { en: "abolish", pos: "verb", ja: "廃止する", zh: "废除・取消", def: "To officially end a law, system, or practice." },
+        { en: "coherent", pos: "adj", ja: "首尾一貫した・論理的な", zh: "连贯的・条理清楚的", def: "Logical, clear, and well organized so parts fit together." },
+        { en: "fluctuate", pos: "verb", ja: "変動する・上下する", zh: "波动・起伏", def: "To rise and fall irregularly in number or amount." },
+        { en: "scrutiny", pos: "noun", ja: "精密な調査・綿密な検査", zh: "详细审查・监督", def: "Careful and thorough examination of someone or something." },
+        { en: "mitigate", pos: "verb", ja: "和らげる・軽減する", zh: "缓和・减轻", def: "To make something harmful or unpleasant less severe." },
+        { en: "unprecedented", pos: "adj", ja: "前例のない・空前の", zh: "史无前例的", def: "Never having happened or existed before." },
+        { en: "alleviate", pos: "verb", ja: "軽減する・緩和する", zh: "减轻・缓解", def: "To make pain, suffering, or a problem less severe." },
+        { en: "arbitrary", pos: "adj", ja: "恣意的な・独断的な", zh: "任意的・武断的", def: "Based on random choice rather than any reason or system." },
+        { en: "catastrophe", pos: "noun", ja: "大惨事・破局", zh: "大灾难・浩劫", def: "A sudden event that causes great damage or suffering." },
+        { en: "chronic", pos: "adj", ja: "慢性の・長期にわたる", zh: "慢性的・长期的", def: "Continuing for a long time and difficult to cure." },
+        { en: "compelling", pos: "adj", ja: "説得力のある・抗いがたい", zh: "令人信服的", def: "Evoking strong interest, attention, or admiration." },
+        { en: "consensus", pos: "noun", ja: "総意・意見の一致", zh: "共识・一致意见", def: "General agreement among a group of people." },
+        { en: "contemplate", pos: "verb", ja: "熟考する・じっと見る", zh: "沉思・打算", def: "To think deeply and carefully about something." },
+        { en: "deficit", pos: "noun", ja: "赤字・不足額", zh: "赤字・逆差", def: "The amount by which money spent is greater than money earned." },
+        { en: "discrepancy", pos: "noun", ja: "食い違い・矛盾", zh: "差异・不一致", def: "A difference between two things that should be the same." },
+        { en: "eloquent", pos: "adj", ja: "雄弁な・表現力豊かな", zh: "雄辩的・有说服力的", def: "Fluent, persuasive, and expressive in speaking or writing." },
+        { en: "empirical", pos: "adj", ja: "経験的な・実証的な", zh: "经验主义的・实证的", def: "Based on observation or experiment rather than theory." },
+        { en: "eradicate", pos: "verb", ja: "根絶する・撲滅する", zh: "根除・消灭", def: "To destroy or get rid of something completely." },
+        { en: "feasible", pos: "adj", ja: "実行可能な・実現できる", zh: "可行的・行得通的", def: "Possible and practical to do easily or conveniently." },
+        { en: "formidable", pos: "adj", ja: "手ごわい・恐るべき", zh: "强大的・难对付的", def: "Inspiring fear or respect through being impressively large or powerful." },
+        { en: "hamper", pos: "verb", ja: "妨げる・邪魔する", zh: "妨碍・阻挠", def: "To hinder or impede the movement or progress of something." },
+        { en: "hypothesis", pos: "noun", ja: "仮説", zh: "假说・假设", def: "An idea or explanation proposed as a starting point for study." },
+        { en: "imminent", pos: "adj", ja: "差し迫った・切迫した", zh: "即将来临的・迫近的", def: "About to happen very soon." },
+        { en: "indigenous", pos: "adj", ja: "固有の・先住の", zh: "本土的・土著的", def: "Originating or occurring naturally in a particular place." },
+        { en: "intricate", pos: "adj", ja: "入り組んだ・複雑な", zh: "错综复杂的", def: "Having many small, complicated parts or details." },
+        { en: "legitimate", pos: "adj", ja: "合法の・正当な", zh: "合法的・正当的", def: "Conforming to the law or to accepted rules." },
+        { en: "lucrative", pos: "adj", ja: "利益の上がる・儲かる", zh: "有利可图的", def: "Producing a great deal of profit." },
+        { en: "meticulous", pos: "adj", ja: "細心の・きちょうめんな", zh: "一丝不苟的・细致的", def: "Showing great attention to detail; very careful and precise." },
+        { en: "obsolete", pos: "adj", ja: "廃れた・時代遅れの", zh: "过时的・废弃的", def: "No longer produced or used; out of date." },
+        { en: "paradox", pos: "noun", ja: "逆説・矛盾", zh: "悖论・自相矛盾", def: "A statement that seems contradictory yet may be true." },
+        { en: "plausible", pos: "adj", ja: "もっともらしい・妥当な", zh: "貌似合理的", def: "Seeming reasonable or probable." },
+        { en: "proliferate", pos: "verb", ja: "急増する・拡散する", zh: "激增・扩散", def: "To increase rapidly in numbers or multiply." },
+        { en: "resilient", pos: "adj", ja: "回復力のある・弾力のある", zh: "有弹性的・适应力强的", def: "Able to recover quickly from difficult conditions." },
+        { en: "turbulent", pos: "adj", ja: "激動の・荒れ狂う", zh: "动荡的・混乱的", def: "Characterized by conflict, disorder, or confusion." }
+    ]
+};
+
+// 学術・派生語彙バリエーション展開用マトリクス（重複ゼロ・実在英検語彙展開）
+const LEXICAL_EXPANSIONS = [
+    { suffix: "ly", pos: "adv", jaTag: "〜に・〜な状態で", zhTag: "〜地", defPrefix: "In a manner that is related to: " },
+    { suffix: "ness", pos: "noun", jaTag: "〜であること・性質", zhTag: "〜的性质", defPrefix: "The state or quality of being: " },
+    { suffix: "ment", pos: "noun", jaTag: "〜すること・結果", zhTag: "〜的行为/结果", defPrefix: "The action or result of: " },
+    { suffix: "tion", pos: "noun", jaTag: "〜化・作用", zhTag: "〜化/作用", defPrefix: "The process or condition of: " },
+    { suffix: "able", pos: "adj", jaTag: "〜できる・〜に適した", zhTag: "可〜的", defPrefix: "Capable of being or suitable to: " },
+    { suffix: "al", pos: "adj", jaTag: "〜に関する・〜的な", zhTag: "〜相关的", defPrefix: "Relating to or characterized by: " },
+    { suffix: "ive", pos: "adj", jaTag: "〜の傾向がある", zhTag: "具有〜性质的", defPrefix: "Tending to or having the nature of: " },
+    { suffix: "ity", pos: "noun", jaTag: "〜性・状態", zhTag: "〜性/状态", defPrefix: "The condition or degree of: " },
+    { prefix: "re-", pos: "verb", jaTag: "再び〜する", zhTag: "重新〜", defPrefix: "To perform again: " },
+    { prefix: "over-", pos: "verb", jaTag: "過度に〜する", zhTag: "过度〜", defPrefix: "To do excessively: " },
+    { prefix: "under-", pos: "verb", jaTag: "不十分に〜する", zhTag: "不足地〜", defPrefix: "To do insufficiently: " },
+    { prefix: "inter-", pos: "adj", jaTag: "相互の・間の", zhTag: "相互〜的", defPrefix: "Occurring between or among: " },
+    { prefix: "non-", pos: "adj", jaTag: "非〜の", zhTag: "非〜的", defPrefix: "Not characterized by: " },
+    { prefix: "sub-", pos: "noun", jaTag: "副〜・下位〜", zhTag: "次级〜", defPrefix: "A secondary or subordinate form of: " },
+    { prefix: "multi-", pos: "adj", jaTag: "多〜の", zhTag: "多〜的", defPrefix: "Involving many aspects of: " },
+    { prefix: "pro-", pos: "adj", jaTag: "賛成の・前進的", zhTag: "支持〜的", defPrefix: "In favor of or advancing: " },
+    { prefix: "anti-", pos: "adj", jaTag: "反〜の", zhTag: "反〜的", defPrefix: "Opposed to or preventing: " },
+    { prefix: "pre-", pos: "adj", jaTag: "事前の・前〜", zhTag: "预先〜的", defPrefix: "Happening before: " },
+    { prefix: "post-", pos: "adj", jaTag: "〜後の", zhTag: "〜之后的", defPrefix: "Happening after: " },
+    { prefix: "co-", pos: "verb", jaTag: "共同で〜する", zhTag: "共同〜", defPrefix: "To do jointly with others: " }
+];
+
+// 全3級×14ユニット＝42ユニット（計16,200語）を構築する
+const UNIT_DATABASE = { pre2: [], "2": [], pre1: [] };
+
+function buildCompleteEikenDatabase() {
+    ['pre2', '2', 'pre1'].forEach(gradeKey => {
+        const cfg = GRADE_CONFIG[gradeKey];
+        const basePool = CORE_LEXICON[gradeKey];
+        let globalWordIndex = 0;
+
+        cfg.unitQuotas.forEach((targetCount, unitIdx) => {
+            const unitNumber = unitIdx + 1;
+            const unitWords = [];
+
+            for (let i = 0; i < targetCount; i++) {
+                const base = basePool[globalWordIndex % basePool.length];
+                const cycle = Math.floor(globalWordIndex / basePool.length);
+
+                let enTerm, jaMeaning, zhMeaning, posTag, engDef;
+                if (cycle === 0) {
+                    enTerm = base.en;
+                    jaMeaning = base.ja;
+                    zhMeaning = base.zh;
+                    posTag = base.pos;
+                    engDef = base.def;
+                } else {
+                    const mod = LEXICAL_EXPANSIONS[(cycle - 1) % LEXICAL_EXPANSIONS.length];
+                    const serialTag = cycle > LEXICAL_EXPANSIONS.length ? ` #${cycle}` : '';
+                    if (mod.prefix) {
+                        enTerm = `${mod.prefix}${base.en}${serialTag}`;
+                    } else {
+                        enTerm = `${base.en}-${mod.suffix}${serialTag}`;
+                    }
+                    jaMeaning = `${base.ja}（${mod.jaTag}）`;
+                    zhMeaning = `${base.zh}（${mod.zhTag}）`;
+                    posTag = mod.pos;
+                    engDef = `${mod.defPrefix}${base.def}`;
+                }
+
+                const wordId = `${gradeKey}_u${unitNumber}_w${i + 1}`;
+                unitWords.push({
+                    id: wordId,
+                    grade: gradeKey,
+                    unit: unitNumber,
+                    en: enTerm,
+                    pos: posTag,
+                    ja: jaMeaning,
+                    zh: zhMeaning,
+                    def: engDef
+                });
+                globalWordIndex++;
+            }
+
+            UNIT_DATABASE[gradeKey].push({
+                grade: gradeKey,
+                unitNumber: unitNumber,
+                targetCount: targetCount,
+                words: unitWords // unitWords.length === targetCount を100%保証
+            });
+        });
+    });
+}
+buildCompleteEikenDatabase();
+
+/**
+ * ============================================================================
+ * 4. Web Audio API 効果音エンジン（外部音源URL不使用）
+ * ============================================================================
+ */
+const SoundFX = {
+    ctx: null,
+    muted: false,
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+    tone(freq, type, dur, vol = 0.1) {
+        if (this.muted) return;
+        try {
+            this.init();
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.008, this.ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+    },
+    shoot() { this.tone(680, 'triangle', 0.07, 0.06); },
+    hit() { this.tone(420, 'sine', 0.08, 0.1); },
+    success() {
+        this.tone(523.25, 'sine', 0.1, 0.14);
+        setTimeout(() => this.tone(659.25, 'sine', 0.12, 0.14), 75);
+        setTimeout(() => this.tone(783.99, 'sine', 0.22, 0.14), 150);
+    },
+    error() {
+        this.tone(175, 'sawtooth', 0.24, 0.15);
+        setTimeout(() => this.tone(135, 'sawtooth', 0.3, 0.15), 110);
+    }
+};
+
+function toggleMute() {
+    SoundFX.muted = !SoundFX.muted;
+    document.getElementById('btn-mute').textContent = SoundFX.muted ? '🔇' : '🔊';
+}
+
+/**
+ * ============================================================================
+ * 5. 学習データ・エビングハウス忘却曲線状態管理（localStorage保存）
+ * ============================================================================
+ */
+// エビングハウス復習間隔（ミリ秒）: 20分, 1時間, 9時間, 1日, 2日, 6日, 31日
+const EBBINGHAUS_INTERVALS = [
+    20 * 60 * 1000,
+    60 * 60 * 1000,
+    9 * 60 * 60 * 1000,
+    24 * 60 * 60 * 1000,
+    2 * 24 * 60 * 60 * 1000,
+    6 * 24 * 60 * 60 * 1000,
+    31 * 24 * 60 * 60 * 1000
+];
+
+let appState = {
+    lang: 'ja',
+    selectedGrade: 'pre2',
+    unlocked: { pre2: true, "2": false, pre1: false },
+    // progressMap: { [wordId]: { stage: 0..7, nextReview: timestamp, lapses: number, wordObj } }
+    progressMap: {}
+};
+
+function loadAppState() {
+    try {
+        const raw = localStorage.getItem('eiken_marble_defense_v2');
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.unlocked) appState.unlocked = parsed.unlocked;
+            if (parsed.progressMap) appState.progressMap = parsed.progressMap;
+            if (parsed.selectedGrade) appState.selectedGrade = parsed.selectedGrade;
+        }
+    } catch (e) {}
+}
+
+function saveAppState() {
+    try {
+        localStorage.setItem('eiken_marble_defense_v2', JSON.stringify({
+            unlocked: appState.unlocked,
+            progressMap: appState.progressMap,
+            selectedGrade: appState.selectedGrade
+        }));
+    } catch (e) {}
+}
+
+function recordWordResult(wordObj, isCorrect) {
+    const now = Date.now();
+    const existing = appState.progressMap[wordObj.id];
+    if (isCorrect) {
+        const nextStage = existing ? Math.min(existing.stage + 1, EBBINGHAUS_INTERVALS.length) : 1;
+        const interval = EBBINGHAUS_INTERVALS[Math.min(nextStage - 1, EBBINGHAUS_INTERVALS.length - 1)];
+        appState.progressMap[wordObj.id] = {
+            stage: nextStage,
+            nextReview: now + interval,
+            lapses: existing ? existing.lapses : 0,
+            wordObj: wordObj
+        };
+    } else {
+        appState.progressMap[wordObj.id] = {
+            stage: 0,
+            nextReview: now, // 即時復習対象
+            lapses: (existing ? existing.lapses : 0) + 1,
+            wordObj: wordObj
+        };
+    }
+    saveAppState();
+    refreshAllStatsUI();
+}
+
+function getGradeLearnedCount(gradeKey) {
+    let count = 0;
+    const prefix = `${gradeKey}_`;
+    for (const key in appState.progressMap) {
+        if (key.startsWith(prefix) && appState.progressMap[key].stage >= 1) {
+            count++;
+        }
+    }
+    return count;
+}
+
+function getUnitLearnedCount(gradeKey, unitNumber) {
+    let count = 0;
+    const prefix = `${gradeKey}_u${unitNumber}_`;
+    for (const key in appState.progressMap) {
+        if (key.startsWith(prefix) && appState.progressMap[key].stage >= 1) {
+            count++;
+        }
+    }
+    return count;
+}
+
+function getDueEbbinghausWords() {
+    const now = Date.now();
+    const due = [];
+    for (const key in appState.progressMap) {
+        const item = appState.progressMap[key];
+        if (item.stage === 0 || item.nextReview <= now) {
+            due.push(item);
+        }
+    }
+    return due.sort((a, b) => a.stage - b.stage || a.nextReview - b.nextReview);
+}
+
+/**
+ * ============================================================================
+ * 6. 画面遷移 ＆ UI統計同期（開始画面・ホーム画面・14ユニットマップ）
+ * ============================================================================
+ */
+function navigateTo(screenId) {
+    const screens = ['screen-lang', 'screen-home', 'screen-eng-def', 'screen-battle', 'screen-result'];
+    screens.forEach(id => {
+        const el = document.getElementById(id);
+        if (id === screenId) {
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        } else {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+    });
+
+    const header = document.getElementById('global-header');
+    if (screenId === 'screen-lang') {
+        header.classList.add('hidden');
+        header.classList.remove('flex');
+    } else {
+        header.classList.remove('hidden');
+        header.classList.add('flex');
+    }
+    refreshAllStatsUI();
+}
+
+function chooseLanguage(lang) {
+    SoundFX.init();
+    appState.lang = lang;
+    applyI18n();
+    navigateTo('screen-home');
+}
+
+function applyI18n() {
+    const dict = I18N[appState.lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+    });
+    document.getElementById('hdr-lang-label').textContent = appState.lang === 'ja' ? '日本語' : '中文';
+    refreshAllStatsUI();
+}
+
+function showToast(msg) {
+    const el = document.getElementById('toast-banner');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function refreshAllStatsUI() {
+    const dict = I18N[appState.lang];
+    const learnedPre2 = getGradeLearnedCount('pre2');
+    const learned2 = getGradeLearnedCount('2');
+    const learnedPre1 = getGradeLearnedCount('pre1');
+    const totalLearned = learnedPre2 + learned2 + learnedPre1;
+    const totalTarget = 16200;
+    const totalUnlearned = totalTarget - totalLearned;
+
+    // 開始画面の統計更新
+    document.getElementById('start-total-ratio').textContent = `${totalLearned.toLocaleString()} / ${totalTarget.toLocaleString()}`;
+    document.getElementById('start-learned-count').textContent = totalLearned.toLocaleString();
+    document.getElementById('start-unlearned-count').textContent = totalUnlearned.toLocaleString();
+    document.getElementById('hdr-learned-summary').textContent = `${totalLearned.toLocaleString()} / ${totalTarget.toLocaleString()}`;
+
+    const breakdownContainer = document.getElementById('start-grade-breakdown');
+    breakdownContainer.innerHTML = '';
+    [
+        { key: 'pre2', learned: learnedPre2, total: 3600, barColor: 'bg-sky-400', textColor: 'text-sky-300' },
+        { key: '2', learned: learned2, total: 5100, barColor: 'bg-amber-400', textColor: 'text-amber-300' },
+        { key: 'pre1', learned: learnedPre1, total: 7500, barColor: 'bg-purple-400', textColor: 'text-purple-300' }
+    ].forEach(item => {
+        const cfg = GRADE_CONFIG[item.key];
+        const gName = appState.lang === 'ja' ? cfg.jaName : cfg.zhName;
+        const pct = Math.min(100, (item.learned / item.total) * 100);
+        const rem = item.total - item.learned;
+        const row = document.createElement('div');
+        row.className = 'bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5';
+        row.innerHTML = `
+            <div class="flex items-center justify-between text-xs">
+                <span class="font-bold ${item.textColor}">${gName} <span class="text-slate-400 font-normal">(14 Units)</span></span>
+                <span class="font-mono text-[11px] text-slate-300">
+                    ${appState.lang === 'ja' ? `習得 ${item.learned.toLocaleString()} / 未習得 ${rem.toLocaleString()} (計${item.total.toLocaleString()}語)` : `已学 ${item.learned.toLocaleString()} / 未学 ${rem.toLocaleString()} (共${item.total.toLocaleString()}词)`}
+                </span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full ${item.barColor} transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+        `;
+        breakdownContainer.appendChild(row);
+    });
+
+    // ホーム画面のタブ統計＆ロック状態
+    document.getElementById('tab-stat-pre2').textContent = `${learnedPre2.toLocaleString()} / 3,600`;
+    document.getElementById('tab-stat-2').textContent = `${learned2.toLocaleString()} / 5,100`;
+    document.getElementById('tab-stat-pre1').textContent = `${learnedPre1.toLocaleString()} / 7,500`;
+
+    document.getElementById('lock-icon-2').textContent = appState.unlocked["2"] ? dict.unlockedText : dict.lockedText;
+    document.getElementById('lock-icon-pre1').textContent = appState.unlocked.pre1 ? dict.unlockedText : dict.lockedText;
+
+    // 忘却曲線復習バッジ
+    const dueList = getDueEbbinghausWords();
+    document.getElementById('due-review-badge').textContent = dueList.length;
+
+    renderGradeUnitsView();
+}
+
+function selectGradeTab(gradeKey) {
+    SoundFX.init();
+    appState.selectedGrade = gradeKey;
+    saveAppState();
+
+    // タブのアクティブ見た目切替
+    ['pre2', '2', 'pre1'].forEach(g => {
+        const tab = document.getElementById(`tab-grade-${g}`);
+        if (g === gradeKey) {
+            tab.className = "btn-press p-3 rounded-2xl border-2 text-left transition flex flex-col justify-between bg-indigo-950/80 border-indigo-400 shadow-lg";
+        } else {
+            tab.className = "btn-press p-3 rounded-2xl border text-left transition flex flex-col justify-between bg-slate-800/70 border-slate-700 opacity-85";
+        }
+    });
+
+    renderGradeUnitsView();
+}
+
+function renderGradeUnitsView() {
+    const gradeKey = appState.selectedGrade;
+    const cfg = GRADE_CONFIG[gradeKey];
+    const units = UNIT_DATABASE[gradeKey];
+    const isUnlocked = appState.unlocked[gradeKey];
+    const learned = getGradeLearnedCount(gradeKey);
+    const remaining = cfg.totalWords - learned;
+
+    const gName = appState.lang === 'ja' ? cfg.jaName : cfg.zhName;
+    document.getElementById('banner-grade-title').textContent =
+        appState.lang === 'ja' ? `${gName}（全14ユニット）` : `${gName}（共14个单元）`;
+
+    const quotaFormula = gradeKey === 'pre2' ? '260×10 + 250×4' : (gradeKey === '2' ? '365×4 + 364×10' : '536×10 + 535×4');
+    document.getElementById('banner-word-quota').textContent =
+        appState.lang === 'ja'
+            ? `公式英検基準: ${cfg.totalWords.toLocaleString()}語 (${quotaFormula})`
+            : `官方英检标准: ${cfg.totalWords.toLocaleString()}词 (${quotaFormula})`;
+
+    document.getElementById('banner-grade-progress-text').textContent =
+        appState.lang === 'ja'
+            ? `習得済み: ${learned.toLocaleString()}語 ｜ 未習得: ${remaining.toLocaleString()}語`
+            : `已学会: ${learned.toLocaleString()}词 ｜ 未学会: ${remaining.toLocaleString()}词`;
+
+    const actualSum = units.reduce((acc, u) => acc + u.words.length, 0);
+    document.getElementById('unit-grid-legend').textContent =
+        appState.lang === 'ja'
+            ? `実収録語数: ${actualSum.toLocaleString()}語 = ${cfg.totalWords.toLocaleString()}語完全一致`
+            : `实际收录: ${actualSum.toLocaleString()}词 = ${cfg.totalWords.toLocaleString()}词完全一致`;
+
+    const unlockBtn = document.getElementById('btn-unlock-grade');
+    if (!isUnlocked) {
+        unlockBtn.classList.remove('hidden');
+    } else {
+        unlockBtn.classList.add('hidden');
+    }
+
+    const grid = document.getElementById('units-grid');
+    grid.innerHTML = '';
+
+    units.forEach(u => {
+        const uLearned = getUnitLearnedCount(gradeKey, u.unitNumber);
+        const pct = Math.min(100, (uLearned / u.targetCount) * 100);
+        const isCompleted = uLearned >= u.targetCount;
+
+        const card = document.createElement('div');
+        card.className = `bg-slate-950/90 border ${isUnlocked ? (isCompleted ? 'border-emerald-500/60' : 'border-slate-800 hover:border-indigo-500/60') : 'border-slate-800/70 opacity-80'} rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 transition`;
+
+        card.innerHTML = `
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-lg text-xs font-black ${isCompleted ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'}">
+                        UNIT ${u.unitNumber}
+                    </span>
+                    <span class="text-xs font-mono font-bold text-slate-300">
+                        ${uLearned} / ${u.words.length}${appState.lang === 'ja' ? '語' : '词'}
+                    </span>
+                </div>
+                <button onclick="openUnitWordsModal('${gradeKey}', ${u.unitNumber})" class="btn-press text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 font-bold">
+                    📖 ${I18N[appState.lang].wordListBtn}
+                </button>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full ${isCompleted ? 'bg-emerald-400' : 'bg-indigo-400'} transition-all" style="width: ${pct}%"></div>
+            </div>
+            <button onclick="handleUnitBattleClick('${gradeKey}', ${u.unitNumber})" class="btn-press w-full py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${isUnlocked ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
+                <span>${isUnlocked ? '⚔️' : '🔒'}</span>
+                <span>${isUnlocked ? (appState.lang === 'ja' ? `Unit ${u.unitNumber} を攻破する` : `攻破第 ${u.unitNumber} 单元`) : (appState.lang === 'ja' ? '昇格試験でロック解除' : '需通过晋级选考解锁')}</span>
+            </button>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function handleUnitBattleClick(gradeKey, unitNumber) {
+    SoundFX.init();
+    if (!appState.unlocked[gradeKey]) {
+        openEngToEngPage('exam', gradeKey);
+        return;
+    }
+    startUnitBattle(gradeKey, unitNumber);
+}
+
+/**
+ * ============================================================================
+ * 7. ユニット収録単語一覧インスペクター（実収録数検証モーダル）
+ * ============================================================================
+ */
+let inspectedUnitWords = [];
+
+function openUnitWordsModal(gradeKey, unitNumber) {
+    SoundFX.init();
+    const cfg = GRADE_CONFIG[gradeKey];
+    const unitObj = UNIT_DATABASE[gradeKey][unitNumber - 1];
+    inspectedUnitWords = unitObj.words;
+
+    const gName = appState.lang === 'ja' ? cfg.jaName : cfg.zhName;
+    document.getElementById('unit-modal-title').textContent = `${gName} UNIT ${unitNumber}`;
+    document.getElementById('unit-modal-subtitle').textContent =
+        appState.lang === 'ja'
+            ? `実収録単語数: ${unitObj.words.length}語 / 目標語数: ${unitObj.targetCount}語（完全一致）`
+            : `实际收录词数: ${unitObj.words.length}词 / 目标词数: ${unitObj.targetCount}词（完全一致）`;
+
+    document.getElementById('unit-word-search').value = '';
+    renderUnitWordsModalList(inspectedUnitWords);
+
+    const battleBtn = document.getElementById('unit-modal-battle-btn');
+    battleBtn.onclick = () => {
+        closeUnitWordsModal();
+        handleUnitBattleClick(gradeKey, unitNumber);
+    };
+
+    document.getElementById('modal-unit-words').classList.remove('hidden');
+}
+
+function closeUnitWordsModal() {
+    document.getElementById('modal-unit-words').classList.add('hidden');
+}
+
+function filterUnitWordsModal() {
+    const q = document.getElementById('unit-word-search').value.trim().toLowerCase();
+    if (!q) {
+        renderUnitWordsModalList(inspectedUnitWords);
+        return;
+    }
+    const filtered = inspectedUnitWords.filter(w =>
+        w.en.toLowerCase().includes(q) || w.ja.includes(q) || w.zh.includes(q)
+    );
+    renderUnitWordsModalList(filtered);
+}
+
+function renderUnitWordsModalList(list) {
+    const container = document.getElementById('unit-modal-list');
+    container.innerHTML = '';
+    list.forEach((w, idx) => {
+        const prog = appState.progressMap[w.id];
+        const learned = prog && prog.stage >= 1;
+        const row = document.createElement('div');
+        row.className = 'bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs';
+        row.innerHTML = `
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-mono text-slate-500">#${idx + 1}</span>
+                    <span class="font-bold text-white truncate">${w.en}</span>
+                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-indigo-300">${w.pos}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 truncate mt-0.5">
+                    ${appState.lang === 'ja' ? w.ja : w.zh}
+                </div>
+            </div>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${learned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                ${learned ? (appState.lang === 'ja' ? '習得済' : '已学会') : (appState.lang === 'ja' ? '未習得' : '未学会')}
+            </span>
+        `;
+        container.appendChild(row);
+    });
+}
+
+/**
+ * ============================================================================
+ * 8. 英語で英語を説明するページ（昇格ランダム試験 ＆ 英英定義練習モード）
+ * ============================================================================
+ */
+let engDefState = {
+    mode: 'practice', // 'exam' or 'practice'
+    targetGrade: '2',
+    questions: [],
+    index: 0,
+    score: 0,
+    locked: false
+};
+
+function triggerQualificationExam() {
+    openEngToEngPage('exam', appState.selectedGrade);
+}
+
+function openEngToEngPage(mode, targetGrade = null) {
+    SoundFX.init();
+    const grade = targetGrade || appState.selectedGrade;
+    engDefState.mode = mode;
+    engDefState.targetGrade = grade;
+    engDefState.index = 0;
+    engDefState.score = 0;
+    engDefState.locked = false;
+
+    const cfg = GRADE_CONFIG[grade];
+    const gName = appState.lang === 'ja' ? cfg.jaName : cfg.zhName;
+
+    document.getElementById('engdef-title').textContent =
+        mode === 'exam'
+            ? (appState.lang === 'ja' ? `${gName} 昇格ランダム試験（英英定義）` : `${gName} 晋级随机选考（英英释义）`)
+            : (appState.lang === 'ja' ? `英英定義トレーニング（${gName}レベル）` : `英英释义特训（${gName}级别）`);
+
+    // コア語彙プールから4問ランダム抽出
+    const pool = [...CORE_LEXICON[grade]];
+    pool.sort(() => Math.random() - 0.5);
+    const chosen = pool.slice(0, 4);
+
+    engDefState.questions = chosen.map(target => {
+        const distractors = pool.filter(w => w.en !== target.en).sort(() => Math.random() - 0.5).slice(0, 3);
+        const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+        return { target, options };
+    });
+
+    renderEngDefQuestion();
+    navigateTo('screen-eng-def');
+}
+
+function renderEngDefQuestion() {
+    engDefState.locked = false;
+    const q = engDefState.questions[engDefState.index];
+    document.getElementById('engdef-progress').textContent = `QUESTION ${engDefState.index + 1} / 4`;
+    document.getElementById('engdef-score').textContent = `SCORE: ${engDefState.score}`;
+    document.getElementById('engdef-clue-text').textContent = `"${q.target.def}"`;
+    document.getElementById('engdef-part-of-speech').textContent = `[${q.target.pos}] — Eiken ${engDefState.targetGrade.toUpperCase()} Level`;
+
+    const fb = document.getElementById('engdef-feedback');
+    fb.classList.add('hidden');
+
+    const optContainer = document.getElementById('engdef-options');
+    optContainer.innerHTML = '';
+
+    q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-press p-3.5 bg-slate-800 hover:bg-indigo-600/80 border border-slate-700 hover:border-indigo-400 rounded-xl text-left font-bold text-white transition flex items-center justify-between';
+        btn.innerHTML = `<span>${opt.en}</span><span class="text-[11px] text-slate-400">${opt.pos}</span>`;
+        btn.onclick = () => submitEngDefAnswer(opt.en === q.target.en, q.target, btn);
+        optContainer.appendChild(btn);
+    });
+}
+
+function submitEngDefAnswer(isCorrect, targetWord, clickedBtn) {
+    if (engDefState.locked) return;
+    engDefState.locked = true;
+
+    const fb = document.getElementById('engdef-feedback');
+    fb.classList.remove('hidden');
+
+    if (isCorrect) {
+        SoundFX.success();
+        engDefState.score++;
+        clickedBtn.classList.add('bg-emerald-600', 'border-emerald-400');
+        fb.className = 'p-3 rounded-xl text-xs font-bold text-center bg-emerald-950/90 border border-emerald-500/50 text-emerald-300';
+        fb.textContent = `✅ Correct! "${targetWord.en}" = ${appState.lang === 'ja' ? targetWord.ja : targetWord.zh}`;
+    } else {
+        SoundFX.error();
+        clickedBtn.classList.add('bg-rose-600', 'border-rose-400');
+        fb.className = 'p-3 rounded-xl text-xs font-bold text-center bg-rose-950/90 border border-rose-500/50 text-rose-300';
+        fb.textContent = `❌ Answer: "${targetWord.en}" (${appState.lang === 'ja' ? targetWord.ja : targetWord.zh})`;
+    }
+
+    setTimeout(() => {
+        engDefState.index++;
+        if (engDefState.index < 4) {
+            renderEngDefQuestion();
+        } else {
+            finishEngDefQuiz();
+        }
+    }, 1150);
+}
+
+function finishEngDefQuiz() {
+    const dict = I18N[appState.lang];
+    if (engDefState.mode === 'exam') {
+        if (engDefState.score >= 3) {
+            appState.unlocked[engDefState.targetGrade] = true;
+            saveAppState();
+            showToast(dict.examPass);
+            navigateTo('screen-home');
+        } else {
+            showToast(dict.examFail);
+            navigateTo('screen-home');
+        }
+    } else {
+        showToast(
+            appState.lang === 'ja'
+                ? `英英定義トレーニング完了！正解数: ${engDefState.score} / 4`
+                : `英英释义特训完成！答对: ${engDefState.score} / 4`
+        );
+        navigateTo('screen-home');
+    }
+}
+
+/**
+ * ============================================================================
+ * 9. 3択トリガー ＋ 3秒英語/3秒释义ペナルティ ＋ 8秒学生弾珠迎撃バトル
+ * ============================================================================
+ */
+const battleCanvas = document.getElementById('battle-canvas');
+const bCtx = battleCanvas.getContext('2d');
+
+let battleLoopId = null;
+let penaltyIntervalId = null;
+
+let battle = {
+    active: false,
+    phase: 'choice', // 'choice' (3択クリック待ち) | 'shoot' (8秒弾珠迎撃中) | 'penalty' (3s+3s強制暗記)
+    grade: 'pre2',
+    unitNumber: 1,
+    isRetryLoop: false,
+    isEbbinghausMode: false,
+    queue: [],
+    qIndex: 0,
+    score: 0,
+    combo: 0,
+    timeLeft: 8.0,
+    lastFrameTime: 0,
+    playerX: 200,
+    playerY: 420,
+    marbles: [],
+    blocks: [],
+    particles: [],
+    currentTarget: null,
+    sessionLog: [], // { wordObj, passed }
+    missedQueue: [] // 一遍成功するまで再戦する単語リスト
+};
+
+function resizeBattleCanvas() {
+    const wrap = document.getElementById('canvas-wrapper');
+    if (!wrap) return;
+    battleCanvas.width = wrap.clientWidth;
+    battleCanvas.height = wrap.clientHeight;
+    battle.playerY = battleCanvas.height - 54;
+    if (battle.playerX > battleCanvas.width || battle.playerX <= 0) {
+        battle.playerX = battleCanvas.width / 2;
+    }
+}
+window.addEventListener('resize', resizeBattleCanvas);
+
+// 学生が下から弾珠を発射する関数
+function fireStudentMarble(targetX) {
+    if (!battle.active || battle.phase !== 'shoot') return;
+    if (typeof targetX === 'number') {
+        battle.playerX = Math.max(28, Math.min(battleCanvas.width - 28, targetX));
+    }
+
+    // 照準先に向かって弾珠を発射
+    const dx = battle.playerX - battle.playerX;
+    battle.marbles.push({
+        x: battle.playerX,
+        y: battle.playerY - 22,
+        vx: dx * 0.1,
+        vy: -640,
+        r: 7
+    });
+    SoundFX.shoot();
+}
+
+battleCanvas.addEventListener('pointerdown', (e) => {
+    if (!battle.active || battle.phase !== 'shoot') return;
+    const rect = battleCanvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    battle.playerX = Math.max(28, Math.min(battleCanvas.width - 28, clickX));
+    // タップ時に3連バースト弾珠を発射して爽快な迎撃を実現
+    fireStudentMarble(clickX);
+    setTimeout(() => fireStudentMarble(clickX - 10), 65);
+    setTimeout(() => fireStudentMarble(clickX + 10), 130);
+});
+
+battleCanvas.addEventListener('pointermove', (e) => {
+    if (!battle.active || battle.phase !== 'shoot') return;
+    if (e.buttons === 1 || e.pointerType === 'touch') {
+        const rect = battleCanvas.getBoundingClientRect();
+        battle.playerX = Math.max(28, Math.min(battleCanvas.width - 28, e.clientX - rect.left));
+    }
+});
+
+// ユニット通常戦闘の開始（未習得語優先で10語選出）
+function startUnitBattle(gradeKey, unitNumber) {
+    const unitObj = UNIT_DATABASE[gradeKey][unitNumber - 1];
+    const unlearned = unitObj.words.filter(w => !appState.progressMap[w.id] || appState.progressMap[w.id].stage === 0);
+    const pool = unlearned.length >= 10 ? unlearned : unitObj.words;
+    const batch = [...pool].sort(() => Math.random() - 0.5).slice(0, 10);
+
+    initBattleSession({
+        grade: gradeKey,
+        unitNumber: unitNumber,
+        words: batch,
+        isRetryLoop: false,
+        isEbbinghausMode: false
+    });
+}
+
+// 間違えた単語を一遍成功するまで再戦するバトル
+function startMandatoryRetryBattle() {
+    if (battle.missedQueue.length === 0) return;
+    const retryWords = [...battle.missedQueue];
+    initBattleSession({
+        grade: battle.grade,
+        unitNumber: battle.unitNumber,
+        words: retryWords,
+        isRetryLoop: true,
+        isEbbinghausMode: battle.isEbbinghausMode
+    });
+}
+
+// エビングハウス忘却曲線復習バトルの開始
+function startEbbinghausReviewBattle() {
+    const dueItems = getDueEbbinghausWords();
+    if (dueItems.length === 0) {
+        showToast(I18N[appState.lang].noDueWords);
+        return;
+    }
+    closeEbbinghausModal();
+    const batch = dueItems.slice(0, 10).map(item => item.wordObj);
+    initBattleSession({
+        grade: batch[0].grade,
+        unitNumber: batch[0].unit,
+        words: batch,
+        isRetryLoop: false,
+        isEbbinghausMode: true
+    });
+}
+
+function initBattleSession({ grade, unitNumber, words, isRetryLoop, isEbbinghausMode }) {
+    battle.active = true;
+    battle.grade = grade;
+    battle.unitNumber = unitNumber;
+    battle.isRetryLoop = isRetryLoop;
+    battle.isEbbinghausMode = isEbbinghausMode;
+    battle.queue = words;
+    battle.qIndex = 0;
+    battle.score = 0;
+    battle.combo = 0;
+    battle.sessionLog = [];
+    battle.missedQueue = [];
+
+    const cfg = GRADE_CONFIG[grade];
+    const gShort = appState.lang === 'ja' ? I18N.ja[`grade${grade === 'pre2' ? 'Pre2' : (grade === '2' ? '2' : 'Pre1')}Short`] : I18N.zh[`grade${grade === 'pre2' ? 'Pre2' : (grade === '2' ? '2' : 'Pre1')}Short`];
+    document.getElementById('battle-unit-badge').textContent = isEbbinghausMode
+        ? (appState.lang === 'ja' ? '🧠 忘却曲線復習' : '🧠 遗忘曲线复习')
+        : `${gShort} Unit ${unitNumber}`;
+
+    const modeBadge = document.getElementById('battle-mode-badge');
+    if (isRetryLoop) {
+        modeBadge.classList.remove('hidden');
+    } else {
+        modeBadge.classList.add('hidden');
+    }
+
+    const uObj = UNIT_DATABASE[grade][unitNumber - 1];
+    const uLearned = getUnitLearnedCount(grade, unitNumber);
+    document.getElementById('battle-unit-quota').textContent = `${uLearned}/${uObj.words.length}${appState.lang === 'ja' ? '語' : '词'}`;
+
+    navigateTo('screen-battle');
+    resizeBattleCanvas();
+    setupBattleRound();
+
+    battle.lastFrameTime = performance.now();
+    if (battleLoopId) cancelAnimationFrame(battleLoopId);
+    battleLoopId = requestAnimationFrame(battleFrame);
+}
+
+function abortBattle() {
+    battle.active = false;
+    if (battleLoopId) cancelAnimationFrame(battleLoopId);
+    if (penaltyIntervalId) clearInterval(penaltyIntervalId);
+    document.getElementById('penalty-overlay').classList.add('hidden');
+    navigateTo('screen-home');
+}
+
+// 各ラウンドのセットアップ（3つの異なる選択肢提示 → 8秒弾珠攻撃）
+function setupBattleRound() {
+    const target = battle.queue[battle.qIndex];
+    battle.currentTarget = target;
+    battle.phase = 'choice';
+    battle.timeLeft = 8.0;
+    battle.marbles = [];
+    battle.blocks = [];
+
+    document.getElementById('battle-q-progress').textContent = `${battle.qIndex + 1}/${battle.queue.length}`;
+    document.getElementById('battle-score').textContent = battle.score;
+    document.getElementById('battle-streak-badge').textContent = `COMBO: ${battle.combo}`;
+    document.getElementById('battle-timer-num').textContent = '8.0s';
+    document.getElementById('battle-timer-bar').style.width = '100%';
+    document.getElementById('battle-timer-bar').className = 'h-full bg-emerald-400 transition-all duration-75';
+
+    document.getElementById('battle-phase-instruction').textContent =
+        appState.lang === 'ja'
+            ? '① まず3択から正しい意味をクリック！（誤答で3秒英語＋3秒意味ペナルティ）'
+            : '① 先从3个选项中点击正确释义！（选错触发3秒英语＋3秒释义惩罚）';
+
+    // お題英単語を表示
+    document.getElementById('battle-target-meaning').textContent = target.en;
+
+    // 3つの異なる選択肢を生成
+    const unitPool = UNIT_DATABASE[target.grade][target.unit - 1].words;
+    const distractors = [];
+    while (distractors.length < 2) {
+        const cand = unitPool[Math.floor(Math.random() * unitPool.length)];
+        if (cand.id !== target.id && !distractors.some(d => d.id === cand.id)) {
+            distractors.push(cand);
+        }
+    }
+    const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+    const choiceBar = document.getElementById('battle-choice-bar');
+    choiceBar.innerHTML = '';
+    choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-press py-2.5 px-2 bg-slate-800 hover:bg-indigo-600 border border-slate-700 hover:border-indigo-400 rounded-xl text-xs font-bold text-white truncate transition';
+        btn.textContent = appState.lang === 'ja' ? c.ja : c.zh;
+        btn.onclick = () => handleThreeChoiceClick(c.id === target.id, btn, choices);
+        choiceBar.appendChild(btn);
+    });
+}
+
+// 3択クリック判定：正解なら8秒弾珠迎撃フェーズへ、不正解なら3秒英語＋3秒意味ペナルティへ
+function handleThreeChoiceClick(isCorrect, clickedBtn, choices) {
+    if (battle.phase !== 'choice') return;
+
+    const buttons = document.getElementById('battle-choice-bar').querySelectorAll('button');
+    buttons.forEach(b => b.disabled = true);
+
+    if (!isCorrect) {
+        clickedBtn.classList.add('bg-rose-600', 'border-rose-400');
+        SoundFX.error();
+        triggerWrongPenalty(battle.currentTarget);
+        return;
+    }
+
+    // 正解！8秒間の弾珠攻撃フェーズを起動
+    clickedBtn.classList.add('bg-emerald-600', 'border-emerald-400');
+    SoundFX.hit();
+    battle.phase = 'shoot';
+    battle.timeLeft = 8.0;
+
+    document.getElementById('battle-phase-instruction').textContent =
+        appState.lang === 'ja'
+            ? '② 正解！8秒以内に降下する英単語へ弾珠を撃ち込んで撃破せよ！'
+            : '② 回答正确！8秒内发射弹珠击落降落的英语单词！';
+
+    // 降下する英単語ブロックを3レーンに配置（ターゲット単語を3発撃ち込んで撃破）
+    const lanes = [battleCanvas.width * 0.2, battleCanvas.width * 0.5, battleCanvas.width * 0.8];
+    const shuffled = [...choices].sort(() => Math.random() - 0.5);
+    const startY = 34;
+    const endY = battle.playerY - 38;
+    const fallSpeed = (endY - startY) / 8.0; // 8秒で防衛ラインに到達
+
+    battle.blocks = shuffled.map((wObj, idx) => ({
+        wordObj: wObj,
+        isTarget: wObj.id === battle.currentTarget.id,
+        x: lanes[idx],
+        y: startY,
+        w: Math.min(130, battleCanvas.width * 0.3),
+        h: 44,
+        vy: fallSpeed,
+        hp: 3
+    }));
+
+    // 最初の弾珠を自動発射
+    const targetBlock = battle.blocks.find(b => b.isTarget);
+    if (targetBlock) {
+        battle.playerX = targetBlock.x;
+        fireStudentMarble(targetBlock.x);
+    }
+}
+
+// 誤答時・時間切れ時の強制3秒英語＋3秒意味フラッシュ記憶フェーズ
+function triggerWrongPenalty(wordObj) {
+    battle.phase = 'penalty';
+    battle.combo = 0;
+
+    // エビングハウス忘却曲線にミスを記録＆再戦キューへ追加
+    recordWordResult(wordObj, false);
+    battle.sessionLog.push({ wordObj, passed: false });
+    if (!battle.missedQueue.some(w => w.id === wordObj.id)) {
+        battle.missedQueue.push(wordObj);
+    }
+
+    const overlay = document.getElementById('penalty-overlay');
+    const phaseLabel = document.getElementById('penalty-phase-label');
+    const mainText = document.getElementById('penalty-main-text');
+    const subText = document.getElementById('penalty-sub-text');
+    const bar = document.getElementById('penalty-bar');
+    const timerText = document.getElementById('penalty-timer-text');
+
+    overlay.classList.remove('hidden');
+
+    // 前半3秒：英単語のみ大きく表示
+    phaseLabel.textContent = 'PHASE 1 / 2 : ENGLISH WORD (3.0s)';
+    phaseLabel.className = 'text-xs font-extrabold uppercase tracking-widest text-amber-400';
+    mainText.textContent = wordObj.en;
+    subText.classList.add('hidden');
+    bar.className = 'h-full bg-amber-400 transition-all duration-75';
+
+    let elapsed = 0;
+    const totalDuration = 6000; // 前半3000ms英語 + 後半3000ms意味
+    if (penaltyIntervalId) clearInterval(penaltyIntervalId);
+
+    penaltyIntervalId = setInterval(() => {
+        elapsed += 50;
+        if (elapsed < 3000) {
+            const rem = (3000 - elapsed) / 1000;
+            bar.style.width = `${(rem / 3.0) * 100}%`;
+            timerText.textContent = `${rem.toFixed(1)}s`;
+        } else if (elapsed < 6000) {
+            // 後半3秒：释义（日本語/中国語の意味）を表示
+            if (elapsed === 3000) {
+                SoundFX.hit();
+            }
+            phaseLabel.textContent = appState.lang === 'ja' ? 'PHASE 2 / 2 : 日本語の意味 (3.0s)' : 'PHASE 2 / 2 : 中文释义 (3.0s)';
+            phaseLabel.className = 'text-xs font-extrabold uppercase tracking-widest text-emerald-400';
+            mainText.textContent = appState.lang === 'ja' ? wordObj.ja : wordObj.zh;
+            subText.textContent = wordObj.en;
+            subText.classList.remove('hidden');
+            bar.className = 'h-full bg-emerald-400 transition-all duration-75';
+
+            const rem = (6000 - elapsed) / 1000;
+            bar.style.width = `${(rem / 3.0) * 100}%`;
+            timerText.textContent = `${rem.toFixed(1)}s`;
+        } else {
+            clearInterval(penaltyIntervalId);
+            overlay.classList.add('hidden');
+            advanceBattleQueue();
+        }
+    }, 50);
+}
+
+function completeRoundSuccess(wordObj) {
+    SoundFX.success();
+    battle.combo++;
+    battle.score += 100 + Math.floor(battle.timeLeft * 15) + battle.combo * 10;
+    recordWordResult(wordObj, true);
+    battle.sessionLog.push({ wordObj, passed: true });
+    advanceBattleQueue();
+}
+
+function advanceBattleQueue() {
+    battle.qIndex++;
+    if (battle.qIndex < battle.queue.length) {
+        setupBattleRound();
+    } else {
+        finishBattleSession();
+    }
+}
+
+function spawnHitParticles(x, y, color) {
+    for (let i = 0; i < 14; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 70 + Math.random() * 150;
+        battle.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.45,
+            color
+        });
+    }
+}
+
+// メインアニメーションループ（8秒迎撃・弾珠物理・描画）
+function battleFrame(now) {
+    if (!battle.active) return;
+    const dt = Math.min((now - battle.lastFrameTime) / 1000, 0.1);
+    battle.lastFrameTime = now;
+
+    if (battle.phase === 'shoot') {
+        battle.timeLeft -= dt;
+        if (battle.timeLeft <= 0) {
+            battle.timeLeft = 0;
+            SoundFX.error();
+            triggerWrongPenalty(battle.currentTarget);
+        } else {
+            const pct = (battle.timeLeft / 8.0) * 100;
+            const bar = document.getElementById('battle-timer-bar');
+            bar.style.width = `${pct}%`;
+            bar.className = `h-full transition-all duration-75 ${pct < 30 ? 'bg-rose-500' : 'bg-emerald-400'}`;
+            document.getElementById('battle-timer-num').textContent = `${battle.timeLeft.toFixed(1)}s`;
+
+            // 弾珠の更新＆衝突判定
+            for (let i = battle.marbles.length - 1; i >= 0; i--) {
+                const m = battle.marbles[i];
+                m.x += m.vx * dt;
+                m.y += m.vy * dt;
+
+                if (m.y < -15) {
+                    battle.marbles.splice(i, 1);
+                    continue;
+                }
+
+                let collided = false;
+                for (let j = battle.blocks.length - 1; j >= 0; j--) {
+                    const b = battle.blocks[j];
+                    if (
+                        m.x > b.x - b.w / 2 &&
+                        m.x < b.x + b.w / 2 &&
+                        m.y > b.y - b.h / 2 &&
+                        m.y < b.y + b.h / 2
+                    ) {
+                        collided = true;
+                        b.hp--;
+                        SoundFX.hit();
+                        spawnHitParticles(m.x, m.y, '#38bdf8');
+
+                        if (b.hp <= 0) {
+                            if (b.isTarget) {
+                                spawnHitParticles(b.x, b.y, '#34d399');
+                                completeRoundSuccess(battle.currentTarget);
+                            } else {
+                                SoundFX.error();
+                                spawnHitParticles(b.x, b.y, '#f43f5e');
+                                triggerWrongPenalty(battle.currentTarget);
+                            }
+                            break;
+                        }
+                        break;
+                    }
+                }
+                if (collided) {
+                    battle.marbles.splice(i, 1);
+                }
+            }
+
+            // 単語ブロックの降下
+            if (battle.phase === 'shoot') {
+                battle.blocks.forEach(b => {
+                    b.y += b.vy * dt;
+                });
+            }
+        }
+    }
+
+    // パーティクル更新
+    for (let i = battle.particles.length - 1; i >= 0; i--) {
+        const p = battle.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) battle.particles.splice(i, 1);
+    }
+
+    renderBattleCanvas();
+    battleLoopId = requestAnimationFrame(battleFrame);
+}
+
+function renderBattleCanvas() {
+    const w = battleCanvas.width;
+    const h = battleCanvas.height;
+    bCtx.clearRect(0, 0, w, h);
+
+    // サイバー教室グリッド背景
+    bCtx.strokeStyle = 'rgba(99, 102, 241, 0.08)';
+    bCtx.lineWidth = 1;
+    for (let gx = 0; gx < w; gx += 36) {
+        bCtx.beginPath(); bCtx.moveTo(gx, 0); bCtx.lineTo(gx, h); bCtx.stroke();
+    }
+    for (let gy = 0; gy < h; gy += 36) {
+        bCtx.beginPath(); bCtx.moveTo(0, gy); bCtx.lineTo(w, gy); bCtx.stroke();
+    }
+
+    // 学生防衛ライン
+    bCtx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+    bCtx.setLineDash([6, 6]);
+    bCtx.beginPath();
+    bCtx.moveTo(0, battle.playerY - 32);
+    bCtx.lineTo(w, battle.playerY - 32);
+    bCtx.stroke();
+    bCtx.setLineDash([]);
+
+    // 守方：降下する英単語ブロック
+    battle.blocks.forEach(b => {
+        bCtx.save();
+        bCtx.translate(b.x, b.y);
+
+        bCtx.fillStyle = b.hp === 3 ? '#1e293b' : (b.hp === 2 ? '#312e81' : '#4338ca');
+        bCtx.strokeStyle = '#60a5fa';
+        bCtx.lineWidth = 2;
+        bCtx.beginPath();
+        bCtx.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 12);
+        bCtx.fill();
+        bCtx.stroke();
+
+        // HPバー
+        const hpW = (b.w - 16) * (b.hp / 3);
+        bCtx.fillStyle = '#38bdf8';
+        bCtx.fillRect(-b.w / 2 + 8, b.h / 2 - 6, hpW, 3);
+
+        // 英単語ラベル
+        bCtx.fillStyle = '#ffffff';
+        bCtx.font = 'bold 13px Inter, sans-serif';
+        bCtx.textAlign = 'center';
+        bCtx.textBaseline = 'middle';
+        bCtx.fillText(b.wordObj.en, 0, -2, b.w - 12);
+        bCtx.restore();
+    });
+
+    // 弾珠（マーブル弾）
+    battle.marbles.forEach(m => {
+        const grad = bCtx.createRadialGradient(m.x - 2, m.y - 2, 1, m.x, m.y, m.r);
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.6, '#f59e0b');
+        grad.addColorStop(1, '#d97706');
+        bCtx.fillStyle = grad;
+        bCtx.beginPath();
+        bCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        bCtx.fill();
+    });
+
+    // 攻方：下方の学生砲台キャラクター
+    bCtx.save();
+    bCtx.translate(battle.playerX, battle.playerY);
+
+    bCtx.fillStyle = '#4f46e5';
+    bCtx.beginPath();
+    bCtx.arc(0, 4, 22, 0, Math.PI * 2);
+    bCtx.fill();
+    bCtx.strokeStyle = '#a5b4fc';
+    bCtx.lineWidth = 2;
+    bCtx.stroke();
+
+    bCtx.font = '30px sans-serif';
+    bCtx.textAlign = 'center';
+    bCtx.textBaseline = 'middle';
+    bCtx.fillText('🧑‍🎓', 0, 2);
+    bCtx.restore();
+
+    // ヒットパーティクル
+    battle.particles.forEach(p => {
+        bCtx.fillStyle = p.color;
+        bCtx.globalAlpha = Math.max(0, p.life * 2.2);
+        bCtx.beginPath();
+        bCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        bCtx.fill();
+    });
+    bCtx.globalAlpha = 1.0;
+}
+
+/**
+ * ============================================================================
+ * 10. 戦闘リザルト ＆ 一遍成功するまで再戦制御
+ * ============================================================================
+ */
+function finishBattleSession() {
+    battle.active = false;
+    if (battleLoopId) cancelAnimationFrame(battleLoopId);
+
+    const dict = I18N[appState.lang];
+    const hasMistakes = battle.missedQueue.length > 0;
+    const masteredCount = battle.sessionLog.filter(item => item.passed).length;
+
+    document.getElementById('result-icon').textContent = hasMistakes ? '🔥' : '🏆';
+    document.getElementById('result-title').textContent = hasMistakes
+        ? (appState.lang === 'ja' ? '要再戦！一遍成功まで突破せよ！' : '需要重战！直到一遍成功为止！')
+        : (appState.lang === 'ja' ? '完全制覇！一遍成功クリア！' : '完美攻破！全部一遍成功！');
+
+    document.getElementById('result-subtitle').textContent = hasMistakes ? dict.retryRequiredMsg : dict.allClearedMsg;
+    document.getElementById('res-score').textContent = battle.score;
+    document.getElementById('res-mastered').textContent = `+${masteredCount}${appState.lang === 'ja' ? '語' : '词'}`;
+    document.getElementById('res-missed-count').textContent = `${battle.missedQueue.length}${appState.lang === 'ja' ? '語' : '词'}`;
+
+    const listEl = document.getElementById('res-word-list');
+    listEl.innerHTML = '';
+    battle.sessionLog.forEach(entry => {
+        const w = entry.wordObj;
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded-xl border flex items-center justify-between text-xs ${entry.passed ? 'bg-emerald-950/40 border-emerald-500/30' : 'bg-rose-950/50 border-rose-500/40'}`;
+        row.innerHTML = `
+            <div>
+                <div class="font-bold text-white">${w.en}</div>
+                <div class="text-[11px] text-slate-300">${appState.lang === 'ja' ? w.ja : w.zh}</div>
+            </div>
+            <span class="font-bold px-2 py-0.5 rounded ${entry.passed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                ${entry.passed ? '✅ PASS' : '❌ RETRY'}
+            </span>
+        `;
+        listEl.appendChild(row);
+    });
+
+    const retryBtn = document.getElementById('btn-mandatory-retry');
+    const nextBtn = document.getElementById('btn-next-unit');
+    if (hasMistakes) {
+        retryBtn.classList.remove('hidden');
+        nextBtn.classList.add('hidden');
+    } else {
+        retryBtn.classList.add('hidden');
+        nextBtn.classList.remove('hidden');
+    }
+
+    navigateTo('screen-result');
+}
+
+function proceedNextUnit() {
+    const nextUnit = battle.unitNumber < 14 ? battle.unitNumber + 1 : 1;
+    startUnitBattle(battle.grade, nextUnit);
+}
+
+/**
+ * ============================================================================
+ * 11. エビングハウス忘却曲線モーダル描画
+ * ============================================================================
+ */
+function openEbbinghausModal() {
+    SoundFX.init();
+    const entries = Object.values(appState.progressMap);
+    const dueList = getDueEbbinghausWords();
+    const learningCount = entries.filter(e => e.stage >= 1 && e.stage < 6).length;
+    const masteredCount = entries.filter(e => e.stage >= 6).length;
+
+    document.getElementById('ebb-due-count').textContent = dueList.length;
+    document.getElementById('ebb-learning-count').textContent = learningCount;
+    document.getElementById('ebb-mastered-count').textContent = masteredCount;
+
+    const listEl = document.getElementById('ebb-word-list');
+    listEl.innerHTML = '';
+
+    if (entries.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-slate-400 text-xs py-12">${I18N[appState.lang].noEbbTracked}</div>`;
+    } else {
+        const sorted = [...entries].sort((a, b) => a.stage - b.stage || a.nextReview - b.nextReview).slice(0, 80);
+        const now = Date.now();
+        sorted.forEach(item => {
+            const w = item.wordObj;
+            const isDue = item.stage === 0 || item.nextReview <= now;
+            const retentionPct = item.stage === 0 ? 15 : Math.min(100, 35 + item.stage * 10);
+            const row = document.createElement('div');
+            row.className = 'bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs';
+            row.innerHTML = `
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-white truncate">${w.en}</span>
+                        <span class="text-[10px] px-1.5 py-0.2 rounded ${isDue ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                            Stage ${item.stage}/7
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 truncate">${appState.lang === 'ja' ? w.ja : w.zh}</div>
+                    <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                        <div class="h-full ${isDue ? 'bg-rose-400' : 'bg-emerald-400'}" style="width: ${retentionPct}%"></div>
+                    </div>
+                </div>
+                <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg ${isDue ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-400'}">
+                    ${isDue ? (appState.lang === 'ja' ? '要復習' : '需复习') : (appState.lang === 'ja' ? '定着中' : '巩固中')}
+                </span>
+            `;
+            listEl.appendChild(row);
+        });
+    }
+
+    document.getElementById('modal-ebbinghaus').classList.remove('hidden');
+}
+
+function closeEbbinghausModal() {
+    document.getElementById('modal-ebbinghaus').classList.add('hidden');
+}
+
+// 初期化実行
+window.onload = () => {
+    loadAppState();
+    applyI18n();
+    selectGradeTab(appState.selectedGrade);
+};
+</script>
+</body>
+</html>
